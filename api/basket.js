@@ -1,17 +1,38 @@
-module.exports = async (req, res) => {
-  const { SUPABASE_URL: url, SUPABASE_KEY: key } = process.env;
-  if (!url || !key) return res.status(503).json({ error: "Database not connected" });
-  const auth = req.headers.authorization;
-  if (!auth) return res.status(401).json({ error: "Please log in" });
-  const headers = { apikey: key, Authorization: auth, "Content-Type": "application/json" };
-  const save = req.method === "POST";
-  const r = await fetch(`${url}/rest/v1/baskets${save ? "" : "?select=items"}`, {
-    method: save ? "POST" : "GET",
-    headers: save ? { ...headers, Prefer: "resolution=merge-duplicates" } : headers,
-    body: save ? JSON.stringify({ items: req.body.items }) : undefined,
-  });
-  if (!r.ok) return res.status(r.status).json({ error: "Basket error" });
-  if (save) return res.status(200).json({ ok: true });
-  const rows = await r.json();
-  res.status(200).json({ items: rows[0]?.items || {} });
-};
+const endpoint = require("../lib/http");
+
+function validItems(items) {
+  return (
+    !!items &&
+    typeof items === "object" &&
+    !Array.isArray(items) &&
+    Object.entries(items).every(
+      ([id, qty]) =>
+        /^[1-9]\d*$/.test(id) && Number(id) <= 2147483647 && Number.isSafeInteger(qty) && qty > 0,
+    )
+  );
+}
+
+module.exports = endpoint(
+  ["GET", "POST"],
+  async (req, res, request) => {
+    if (req.method === "POST") {
+      const items = req.body?.items;
+      if (!validItems(items)) return res.status(400).json({ error: "Invalid basket items" });
+      const saved = await request("/rest/v1/rpc/save_basket", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ items }),
+      });
+      if (saved) return res.status(200).json({ ok: true });
+      return;
+    }
+    const response = await request("/rest/v1/baskets?select=items");
+    if (!response) return;
+    const rows = await response.json();
+    if (!Array.isArray(rows) || rows.length > 1 || (rows.length && !validItems(rows[0]?.items))) {
+      return res.status(502).json({ error: "Invalid saved basket" });
+    }
+    return res.status(200).json({ items: rows[0]?.items || {} });
+  },
+  { private: true },
+);
