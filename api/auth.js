@@ -1,10 +1,16 @@
-module.exports = async (req, res) => {
-  const { SUPABASE_URL: url, SUPABASE_KEY: key } = process.env;
-  if (!url || !key) return res.status(503).json({ error: "Database not connected" });
-  const auth = req.headers.authorization;
-  if (!auth) return res.status(401).json({ error: "Please log in" });
-  const r = await fetch(`${url}/auth/v1/user`, { headers: { apikey: key, Authorization: auth } });
-  if (!r.ok) return res.status(401).json({ error: "Please log in" });
-  const u = await r.json();
-  res.status(200).json({ name: u.user_metadata?.name || u.email.split("@")[0] });
-};
+const endpoint = require("../lib/http");
+
+module.exports = endpoint(
+  ["GET"],
+  async (req, res, request) => {
+    const response = await request("/auth/v1/user");
+    if (!response) return;
+    const user = await response.json();
+    if (!user?.id) return res.status(502).json({ error: "Invalid profile" });
+    const name = [user.user_metadata?.name, user.email?.split("@")[0]].find(
+      (value) => typeof value === "string" && value.trim(),
+    );
+    return res.status(200).json({ name: name?.trim() || "Shopper" });
+  },
+  { private: true },
+);

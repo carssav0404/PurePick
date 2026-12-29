@@ -1,3 +1,9 @@
+# Integrated preview
+
+Use Node 24. Run npm run demo and open http://127.0.0.1:3400/#finder for 300 synthetic SQLite products, a simulated profile and a browser-local basket. No connection or credentials required. Python is only needed to regenerate the fixtures with python database/seed.py.
+
+For Supabase, follow BACKEND.md and run npm start on port 3000. Run npm ci and npm test for the automated suite. The original team notes follow.
+
 # PurePick
 
 *Halal. Healthy. Affordable.* (WIX2002 project)
