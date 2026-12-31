@@ -1,19 +1,22 @@
+// Builds Sample Product
 function M(id, b, n, c, s, p, e, eco, st, su, ca, ing) {
   return {
-    id: id,
-    b: b,
-    n: n,
-    c: c,
-    s: s,
-    p: p,
-    e: e,
-    eco: eco,
-    st: st,
-    su: su,
-    ca: ca,
-    ing: ing,
+    id: id, // id 
+    b: b, // brand
+    n: n, // name 
+    c: c, // category
+    s: s, // size 
+    p: p, // product
+    e: e, // emoji
+    eco: eco, // eco
+    st: st, // stock
+    su: su, // sugar
+    ca: ca, //carbs
+    ing: ing, // ingridients
   };
 }
+
+/** @type {Object[]} All products: samples at first, backend data after use(). */
 var P = [
   M(
     1,
@@ -128,6 +131,8 @@ var P = [
     "Check pack label",
   ),
 ];
+
+/** @type {Object<string,string>} Brand name to company name, for samples. */
 var BR = {
   "Farm Fresh": "Farm Fresh Berhad",
   Spritzer: "Spritzer Bhd",
@@ -135,10 +140,14 @@ var BR = {
   "Julie’s": "Perfect Food Manufacturing",
   "Hup Seng": "Hup Seng Industries",
 };
+
+// gives each p brand BR and origin Malaysia
 P.forEach(function (p) {
   p.company = BR[p.b];
   p.origin = "Malaysia";
 });
+
+// turns p.e into image tag, but fallback to emoji if fails
 function pic(p) {
   p.em = p.em || String(p.e || "🛒").replace(/[<>&"]/g, "");
   var src =
@@ -158,10 +167,16 @@ function pic(p) {
     p.em +
     '" alt="" onerror="this.replaceWith(this.dataset.e)">';
 }
+
+// gives each P that is Dairy p.lactose = p.id that is not 3
 P.forEach(function (p) {
   if (p.c == "Dairy") p.lactose = p.id != 3;
 });
+
+//for each p runs pic
 P.forEach(pic);
+
+/** @type {string[]} Category filter buttons. */
 var CATS = ["All", "Food", "Drinks", "Household"],
   GOALS = [
     ["", "Any goal"],
@@ -170,8 +185,31 @@ var CATS = ["All", "Food", "Drinks", "Household"],
     ["eco", "Eco A"],
     ["lf", "Lactose free"],
   ];
+
+/** @type {number[]} Order in which button colour classes are used. */
 var ORDER = [0, 3, 2, 1, 4],
   k = 0;
+
+  /**
+ * Page state.
+ * @type {Object}
+ * @property {string} view Current screen.
+ * @property {Object<string,number>} cart Product id to quantity.
+ * @property {number[]} cmp Ids being compared.
+ * @property {?number} pick Compare slot being chosen, or null.
+ * @property {?number} pid Product being viewed.
+ * @property {string} q Search text.
+ * @property {string} cat Selected category.
+ * @property {string} goal Selected goal.
+ * @property {?number} max Max price, or null for any.
+ * @property {?string} user Logged-in name.
+ * @property {?string} token Login token.
+ * @property {boolean} reg Toggled but never read.
+ * @property {boolean} hideOut Hide out-of-stock items.
+ * @property {boolean} ecoOnly Hide Eco C items.
+ * @property {boolean} halal Show halal items only.
+ * @property {boolean} local Show local items only (no button sets it here).
+ */
 var S = {
   view: "home",
   cart: {},
@@ -190,13 +228,18 @@ var S = {
   local: false,
   token: null,
 };
+
+/** @type {boolean} True while the page is using sample products. */
 var DEMO = true;
+
 try {
   var sv = JSON.parse(localStorage.getItem("pp") || "{}");
   ["cart", "user", "token", "hideOut", "ecoOnly"].forEach(function (x) {
     if (sv[x] !== undefined) S[x] = sv[x];
   });
 } catch (e) {}
+
+// saves basket, user, token, and 2 settings in the browser
 function keep() {
   try {
     localStorage.setItem(
@@ -211,6 +254,8 @@ function keep() {
     );
   } catch (e) {}
 }
+
+// groups a category to food drinks or household
 function grp(p) {
   return /household|softener|clean|laundry/i.test(p.c)
     ? "Household"
@@ -218,18 +263,32 @@ function grp(p) {
       ? "Drinks"
       : "Food";
 }
+
+// Checks Halal, true for non household items in demo or with certificate
 function isHalal(p) {
   return p.c != "Household" && (DEMO || !!p.halal);
 }
+
 // Backend calls live in api.js
 function g(i) {
   return P.filter(function (x) {
     return x.id == i;
   })[0];
 }
+
+// Picks the next button Colour
 function cl() {
   return "c" + ORDER[k++ % 5];
 }
+
+/**
+ * @param {string} l Label.
+ * @param {string} a Action (data-a).
+ * @param {*} [v] Value (data-v).
+ * @param {string} [x] Extra class.
+ * @param {boolean} [d] Disabled.
+ * @returns {string} Button HTML.
+ */
 function btn(l, a, v, x, d) {
   return (
     '<button class="btn ' +
@@ -247,9 +306,13 @@ function btn(l, a, v, x, d) {
     "</button>"
   );
 }
+
+// Writes price in RM Suffix
 function rm(v) {
   return "RM " + v.toFixed(2);
 }
+
+// stock label from "in", "low", "out"
 function stl(s) {
   return !s
     ? '<span class="mut">Stock not checked</span>'
@@ -259,6 +322,8 @@ function stl(s) {
         ? '<span class="low">● Low stock</span>'
         : '<span class="out">● Out of stock</span>';
 }
+
+// tags such as low sugar or halal
 function tags(p) {
   var t = [],
     h = p.c != "Household";
@@ -280,6 +345,8 @@ function tags(p) {
     })
     .join("");
 }
+
+// list of nutrition val with units
 function nut(p) {
   return [
     ["Energy", p.kcal, "kcal"],
@@ -290,9 +357,21 @@ function nut(p) {
     ["Sodium", p.na, "mg"],
   ];
 }
+
+/**
+ * value with unit or dash 
+ * @param v = value
+ * @param u = unit
+*/
 function val(v, u) {
   return v == null ? "—" : v + " " + u;
 }
+
+/**
+ * Builds the Card for the product
+ * @param {p}  
+ * @returns card graphic 
+ */
 function card(p) {
   return (
     '<div class="card"><div class="th t' +
@@ -327,6 +406,8 @@ function card(p) {
     "</div></div>"
   );
 }
+
+/** @returns {string} Cards for products that pass every filter. */
 function list() {
   var l = P.filter(function (p) {
     var h = p.c != "Household";
@@ -353,6 +434,9 @@ function list() {
       : '<div class="panel mut">No products match. Try clearing a filter.</div>')
   );
 }
+
+
+/** @returns {string} Home screen: search, features, popular picks. */
 function home() {
   return (
     '<section class="hero"><h1>Pure Pick.<span>Shop Smart.</span></h1><p>Find halal, healthy and affordable groceries at AEON, and discover better alternatives.</p><div class="sr"><input id="hq" placeholder="Search for products...">' +
@@ -368,6 +452,8 @@ function home() {
     "</div>"
   );
 }
+
+/** @returns {string} Max price slider HTML. */
 function slider() {
   var top = Math.ceil(
       Math.max.apply(
@@ -388,7 +474,17 @@ function slider() {
     '"></div>'
   );
 }
+
+/** @returns {string} Finder screen: search, filters and results. */
 function finder() {
+
+/**
+ * Inside finder(). Builds a dropdown.
+ * @param {string[][]} a Options as [value, label].
+ * @param {string} v Selected value.
+ * @param {string} f State field to update.
+ * @returns {string} Select HTML.
+ */
   function sel(a, v, f) {
     return (
       '<select class="chip" data-f="' +
@@ -438,6 +534,8 @@ function finder() {
     "</div>"
   );
 }
+
+/** @returns {string} Details of S.pid plus same-category alternatives. */
 function product() {
   var p = g(S.pid),
     al = P.filter(function (x) {
@@ -547,6 +645,21 @@ function product() {
       .join("")
   );
 }
+
+
+/**
+ * @param {Object} p Product.
+ * @returns {?number} Price per 100 g/ml, or null if the size can't be read.
+ */
+function per100(p) {
+  var m = /^([\d.]+)\s*(kg|g|ml|l)$/i.exec(p.s || "");
+  if (!m) return null;
+  var big = /^(kg|l)$/i.test(m[2]);
+  return (p.p / (m[1] * (big ? 1000 : 1))) * 100;
+}
+
+
+/** @returns {string} Comparison table for 2 or 3 products. */
 function compare() {
   var C = S.cmp.map(g).filter(Boolean);
   if (C.length < 2) return compareEmpty(C);
@@ -575,6 +688,14 @@ function compare() {
         btn("+ Add product", "pk", C.length) +
         "</div>"
       : "");
+
+
+/**
+ * Inside compare(). Finds the winning cells.
+ * @param {Function} f Gets a number from a product.
+ * @param {number} dir 1 if higher is better, -1 if lower.
+ * @returns {boolean[]} One flag per product.
+ */
   function best(f, dir) {
     var v = C.map(f).map(function (x) {
         return x == null || x < 0 ? (dir > 0 ? -1e9 : 1e9) : x;
@@ -590,6 +711,15 @@ function compare() {
       );
     });
   }
+  
+/**
+ * Inside compare(). Builds one table row.
+ * @param {string} l Row label.
+ * @param {Function|number} f Value getter for best(), or 0.
+ * @param {Function} fmt Turns a product into cell text.
+ * @param {number} [dir] Direction for best().
+ * @returns {string} Row HTML.
+ */
   function row(l, f, fmt, dir) {
     var b = dir ? best(f, dir) : [];
     return (
@@ -629,6 +759,12 @@ function compare() {
       },
       -1,
     ) +
+
+    row("Per 100 g/ml", per100, function (p) {
+        var v = per100(p);
+        return v == null ? "—" : rm(v);
+    }, -1) +
+
     row("Size", 0, function (p) {
       return p.s;
     }) +
@@ -734,6 +870,9 @@ function compare() {
     "</div>"
   );
 }
+
+
+/** @param {Object[]} C Chosen products. @returns {string} Screen for under 2. */
 function compareEmpty(C) {
   var s = C.map(function (p, i) {
     return (
@@ -765,6 +904,9 @@ function compareEmpty(C) {
     "</div>"
   );
 }
+
+
+/** @returns {string} Product picker pop-up, or "" if closed. */
 function sheet() {
   if (S.pick === null) return "";
   var oth = S.cmp.filter(function (x, i) {
@@ -816,6 +958,8 @@ function sheet() {
     "</div></div>"
   );
 }
+
+/** @returns {string} Basket items, quantities and total. */
 function basket() {
   var ids = Object.keys(S.cart).filter(g);
   if (!ids.length)
@@ -861,6 +1005,8 @@ function basket() {
     '</div><p class="mut">No in-app checkout. Items are bought in store at AEON.</p></div>'
   );
 }
+
+/** @returns {string} Login and settings screen. */
 function account() {
   return (
     '<h2 style="margin-top:4px">Account</h2>' +
@@ -880,6 +1026,9 @@ function account() {
     '</div><div class="tg"><span>Halal status</span><span>✓</span></div></div>'
   );
 }
+
+
+/** @type {Object<string,Function>} Screen name to screen function. */
 var V = {
   home: home,
   finder: finder,
@@ -888,6 +1037,11 @@ var V = {
   basket: basket,
   account: account,
 };
+
+/**
+ * Redraws screen, pop-up, menu and header, and saves state.
+ * Also attaches sl.oninput (price slider) and q.oninput (search box).
+ */
 function render() {
   k = 0;
   document.getElementById("app").innerHTML = V[S.view]();
@@ -935,6 +1089,8 @@ function render() {
       document.getElementById("res").innerHTML = list();
     };
 }
+
+/** @param {string} t Message shown for 1.5 seconds. */
 function toast(t) {
   var e = document.getElementById("toast");
   e.textContent = t;
@@ -943,12 +1099,16 @@ function toast(t) {
     e.style.opacity = 0;
   }, 1500);
 }
+
+/** @param {string} v Screen to open. */
 function go(v) {
   S.view = v;
   if (location.hash != "#" + v) location.hash = v;
   render();
   window.scrollTo(0, 0);
 }
+
+/** @param {number|string} i Product id to add to the basket. */
 function add(i) {
   S.cart[i] = (S.cart[i] || 0) + 1;
 }
@@ -1061,6 +1221,8 @@ document.addEventListener("keydown", function (e) {
     go("finder");
   }
 });
+
+/** Opens the screen named after # in the address. */
 function fh() {
   var h = location.hash.slice(1);
   if (V[h] && h != S.view) {
@@ -1089,6 +1251,22 @@ if (hp.get("access_token")) {
       toast("Login failed, try again");
     });
 }
+
+/**
+ * Strips < > & " from text fields except img. Call before pic().
+ * Not called yet in the current code.
+ * @param {Object} p Product (changed in place).
+ */
+function clean(p) {
+  for (var key in p)
+    if (typeof p[key] == "string" && key != "img")
+      p[key] = p[key].replace(/[<>&"]/g, "");
+}
+
+/**
+ * Replaces the samples with backend products and redraws.
+ * @param {?Object[]} d Products; ignored if empty.
+ */
 function use(d) {
   if (!d || !d.length) return;
   d.forEach(function (p) {
@@ -1099,6 +1277,7 @@ function use(d) {
   DEMO = false;
   render();
 }
+
 fh();
 render();
 try {
