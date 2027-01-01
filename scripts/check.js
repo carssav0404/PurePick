@@ -1,3 +1,4 @@
+const { closeDb } = require("../lib/db");
 const server = require("../server")();
 server.listen(0, "127.0.0.1", async () => {
   try {
@@ -11,5 +12,6 @@ server.listen(0, "127.0.0.1", async () => {
     process.exitCode = 1;
   } finally {
     server.close();
+    await closeDb();
   }
 });

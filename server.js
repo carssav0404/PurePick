@@ -1,8 +1,14 @@
 const http = require("node:http");
 const fs = require("node:fs/promises");
 const path = require("node:path");
+const { normalizeProduct } = require("./lib/productShape");
+const { getDemoProducts } = require("./lib/store");
+const { runQuery, queryNames } = require("./lib/catalog");
 const routes = new Map(
-  ["products", "basket", "auth", "login"].map((name) => ["/api/" + name, require("./api/" + name)])
+  ["products", "basket", "auth", "login", "callback", ...queryNames].map((name) => [
+    "/api/" + name,
+    require("./api/" + name),
+  ]),
 );
 const types = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp" };
 
@@ -23,22 +29,14 @@ function createServer({ demo = false } = {}) {
     try {
       const route = new URL(req.url, "http://localhost").pathname;
       if (demo && route.startsWith("/api/")) {
-        if (route !== "/api/products") return res.status(404).json({ error: "Offline demo" });
+        const name = route.slice("/api/".length);
+        if (name !== "products" && !queryNames.includes(name))
+          return res.status(404).json({ error: "Offline demo" });
         if (req.method !== "GET") return res.status(405).json({ error: "GET only" });
-        const { DatabaseSync } = require("node:sqlite");
-        const db = new DatabaseSync(path.join(__dirname, "database", "purepick-dummy.sqlite"), {
-          readOnly: true
-        });
-        try {
-          const rows = db.prepare("SELECT * FROM products ORDER BY id").all();
-          for (const row of rows) {
-            for (const key of ["umkm", "lactose"])
-              if (row[key] !== null) row[key] = Boolean(row[key]);
-          }
-          return res.json(rows);
-        } finally {
-          db.close();
-        }
+        const rows = getDemoProducts();
+        if (name === "products") return res.json(rows);
+        const { status, body } = runQuery(name, rows.map(normalizeProduct), req.url);
+        return res.status(status).json(body);
       }
       if (routes.has(route)) {
         if (req.method === "POST" && route === "/api/basket") {
@@ -62,7 +60,7 @@ function createServer({ demo = false } = {}) {
       const data = await fs.readFile(path.join(__dirname, "public", image ? route : "index.html"));
       res.setHeader(
         "Content-Type",
-        image ? types[image[1].toLowerCase()] : "text/html; charset=utf-8"
+        image ? types[image[1].toLowerCase()] : "text/html; charset=utf-8",
       );
       res.end(demo && !image ? data.toString().replace("<body>", '<body data-demo="true">') : data);
     } catch (e) {
@@ -77,6 +75,6 @@ if (require.main === module) {
   const port = Number(process.env.PORT || (demo ? 3400 : 3000));
   process.env.APP_URL ||= "http://127.0.0.1:" + port;
   createServer({ demo }).listen(port, "127.0.0.1", () =>
-    console.log("PurePick http://127.0.0.1:" + port)
+    console.log("PurePick http://127.0.0.1:" + port),
   );
 }

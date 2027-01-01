@@ -5,7 +5,7 @@
     <title>PurePick Prototype</title>
     <meta
       name="claude:search"
-      content="Prototype of PurePick, a halal, healthy and affordable grocery finder for AEON. Browse products, see alternative brands with ingredients and nutrition, pick products to compare side by side, and build a grocery basket. Pastel look with mixed orange, pink, lavender, blue and green buttons and a bottom tab bar."
+      content="Prototype of PurePick, a healthy and affordable grocery finder for AEON. Browse products, see alternative brands with ingredients and nutrition, pick products to compare side by side, and build a grocery basket. Pastel look with mixed orange, pink, lavender, blue and green buttons and a bottom tab bar."
     />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <style>
@@ -409,6 +409,21 @@
         max-width: 100%;
         max-height: 100%;
         border-radius: 8px;
+      }
+      .no-photo {
+        width: 1em;
+        height: 1em;
+        opacity: 0.65;
+      }
+      .pi .no-photo,
+      .row > div > .no-photo {
+        width: 1.4em;
+        height: 1.4em;
+        vertical-align: middle;
+      }
+      .empty-icon svg {
+        width: 48px;
+        height: 48px;
       }
       .pi img,
       .row > div > img {
@@ -1349,7 +1364,7 @@
     </header>
     <div class="w">
       <aside hidden id="demo-note">
-        Demo &middot; Synthetic data &middot; No verified halal claims
+        Demo &middot; Synthetic data
       </aside>
       <dialog id="clearDialog" aria-labelledby="confirmTitle">
         <form method="dialog">
@@ -1366,6 +1381,7 @@
       <main id="app"></main>
     </div>
     <div class="w mut" id="catalog-status" role="status"></div>
+    <p class="mut" style="text-align:center">Nutrition data from <a href="https://world.openfoodfacts.org">Open Food Facts</a> (ODbL) and product pages. Check the pack before buying.</p>
 
     <div id="sheet"></div>
     <div id="toast" role="status" aria-atomic="true"></div>
@@ -1447,7 +1463,7 @@
           "Dairy",
           "1L",
           7.9,
-          "🥛",
+          "",
           "",
           "in",
           4.7,
@@ -1461,7 +1477,7 @@
           "Dairy",
           "1L",
           8.5,
-          "🥛",
+          "",
           "",
           "in",
           4.8,
@@ -1475,7 +1491,7 @@
           "Dairy",
           "1L",
           6.9,
-          "🫘",
+          "",
           "",
           "in",
           null,
@@ -1489,7 +1505,7 @@
           "Beverages",
           "1.5L",
           2.2,
-          "💧",
+          "",
           "",
           "in",
           0,
@@ -1503,7 +1519,7 @@
           "Beverages",
           "325ml",
           2.0,
-          "🫧",
+          "",
           "",
           "in",
           0,
@@ -1517,7 +1533,7 @@
           "Snacks",
           "200g",
           6.5,
-          "🍜",
+          "",
           "",
           "in",
           null,
@@ -1531,7 +1547,7 @@
           "Snacks",
           "360g",
           8.9,
-          "🥪",
+          "",
           "",
           "in",
           null,
@@ -1545,7 +1561,7 @@
           "Snacks",
           "428g",
           7.5,
-          "🍘",
+          "",
           "",
           "in",
           null,
@@ -1564,12 +1580,21 @@
         p.company = BR[p.b];
         p.origin = "Malaysia";
       });
+      // Shown when a product has no photo. Same line icons as the category buttons.
+      function productIcon(group) {
+        const paths = {
+          Food: "M3 11h18q-1 9-9 9t-9-9ZM8 7V4m4 3V3m4 4V4",
+          Drinks: "M5 7h14l-2 14H7zM12 12l2-9h5M6 12h12",
+          Household: "M3 11l9-8 9 8M5 10v11h14V10M10 21v-7h4v7"
+        };
+        return `<svg class="no-photo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[group]}"/></svg>`;
+      }
       function pic(p) {
-        if (offline) return;
-        p.em = String(p.em || p.e || "")
-          .replace(/[<>&"]/g, "")
-          .trim();
-        if (!p.em || p.em.length > 12) p.em = "\uD83D\uDCE6";
+        var group = grp(p);
+        if (offline) {
+          p.e = productIcon(group);
+          return;
+        }
         var src =
           p.img && /^[\w\/.:-]+$/.test(p.img)
             ? p.img
@@ -1583,9 +1608,9 @@
         p.e =
           '<img src="' +
           src +
-          '" data-e="' +
-          p.em +
-          '" alt="" onerror="this.replaceWith(this.dataset.e)">';
+          '" alt="" onerror="this.outerHTML=productIcon(\'' +
+          group +
+          "')\">";
       }
       P.forEach(function (p) {
         if (p.c == "Dairy") p.lactose = p.id != 3;
@@ -1615,7 +1640,6 @@
         reg: false,
         hideOut: false,
         ecoOnly: false,
-        halal: false,
         local: false,
         token: null
       };
@@ -1660,13 +1684,6 @@
           : /dairy|beverage|drink/i.test(p.c)
             ? "Drinks"
             : "Food";
-      }
-      function isHalal(p) {
-        return p.c != "Household" && !offline && !DEMO && !!p.halal;
-      }
-      function halalLabel(p) {
-        if (p.c === "Household") return "Not applicable";
-        return isHalal(p) ? "Certificate on file: " + p.halal : "Not verified";
       }
       function api(u, body, signal) {
         var h = { "Content-Type": "application/json" };
@@ -1734,7 +1751,6 @@
         if (h && p.su != null && p.su <= 5) t.push(["Low sugar", "#fde7c8"]);
         if (h && p.ca != null && p.ca <= 10) t.push(["Low carb", "#dfe9fb"]);
         if (p.eco == "A") t.push(["Eco A", "#d7f0dc"]);
-        if (isHalal(p)) t.push(["Halal certificate listed", "#e8e2fb"]);
         return t
           .map(function (x) {
             return '<span class="tag" style="background:' + x[1] + '">' + x[0] + "</span>";
@@ -1794,7 +1810,6 @@
           if (S.goal == "ca" && !(h && p.ca != null && p.ca <= 10)) return 0;
           if (S.goal == "lf" && !(p.c == "Dairy" && p.lactose === false)) return 0;
           if (S.goal == "eco" && p.eco != "A") return 0;
-          if (S.halal && !isHalal(p)) return 0;
           if (S.local && p.origin != "Malaysia" && !p.umkm) return 0;
           if (S.hideOut && p.st == "out") return 0;
           if (S.ecoOnly && p.eco == "C") return 0;
@@ -1805,7 +1820,6 @@
           S.goal,
           S.cat,
           S.max,
-          S.halal,
           S.local,
           S.sort,
           S.hideOut,
@@ -1911,7 +1925,6 @@
        ${slider()}
        <label class="goal">Shopping goal<select class="chip" data-f="goal">${GOALS.map(([v, l]) => `<option value="${v}" ${v === S.goal ? "selected" : ""}>${l}</option>`).join("")}</select></label>
        <div class="chips">${[
-         ["halal", "Halal only"],
          ["local", "Local"]
        ]
          .map(
@@ -1919,7 +1932,6 @@
              `<button data-a="${key}" aria-pressed="${S[key]}" class="chip ${S[key] ? "on" : ""}">${label}</button>`
          )
          .join("")}</div>
-       ${(offline || DEMO) && S.halal ? '<p class="mut">No verified halal data in this demo.</p>' : ""}
        </aside><section id="res">${list()}</section></div>`;
       }
 
@@ -1974,8 +1986,7 @@
             ["Company", p.company],
             ["Brand from", p.origin],
             ["Made in", p.made],
-            ["Local", p.origin == "Malaysia" || p.umkm ? "✓" : null],
-            ["Halal", halalLabel(p)]
+            ["Local", p.origin == "Malaysia" || p.umkm ? "✓" : null]
           ]
             .map(function (x) {
               return (
@@ -2190,9 +2201,6 @@
             },
             -1
           ) +
-          row("Halal", 0, function (p) {
-            return halalLabel(p);
-          }) +
           row("Stock", 0, function (p) {
             return stl(p.st);
           }) +
@@ -2201,7 +2209,7 @@
             return "<td>" + btn("+ Basket", "add", p.id, "full", p.st == "out") + "</td>";
           }).join("") +
           "</tr></table></div>" +
-          '<div class="panel" style="font-size:13px">💡 Cheapest: <b>' +
+          '<div class="panel" style="font-size:13px">Cheapest: <b>' +
           ch.b +
           " " +
           ch.n +
@@ -2303,7 +2311,7 @@
         if (missing && !ids.length) return notice + btn("Find products", "go", "finder");
         if (!ids.length)
           return (
-            '<div class="panel" style="text-align:center;margin-top:20px"><div style="font-size:48px">🧺</div><p class="mut">Your basket is empty. Add products to see your estimated total.</p>' +
+            '<div class="panel" style="text-align:center;margin-top:20px"><div class="empty-icon">' + navIcon("basket") + '</div><p class="mut">Your basket is empty. Add products to see your estimated total.</p>' +
             btn("Find products", "go", "finder") +
             "</div>"
           );
@@ -2361,7 +2369,7 @@
           btn(S.hideOut ? "On" : "Off", "tg", "hideOut") +
           '</div><div class="tg"><span>Hide Eco C products</span>' +
           btn(S.ecoOnly ? "On" : "Off", "tg", "ecoOnly") +
-          '</div><div class="tg"><span>Halal status</span><span>See product details</span></div></div>'
+          '</div></div>'
         );
       }
       var V = {
@@ -2455,7 +2463,6 @@
             q: "",
             goal: "",
             max: null,
-            halal: false,
             local: false,
             sort: ""
           });
@@ -2493,7 +2500,6 @@
             cat: "All",
             goal: "",
             max: null,
-            halal: false,
             local: false
           });
           return go("finder");
@@ -2517,7 +2523,7 @@
         } else if (a == "dec") {
           S.cart[v]--;
           if (S.cart[v] < 1) delete S.cart[v];
-        } else if (a == "halal") S.halal = !S.halal;
+        }
         else if (a == "local") S.local = !S.local;
         else if (a == "cat") S.cat = v;
         else if (a == "clr") {
@@ -2526,7 +2532,6 @@
           S.cat = "All";
           S.goal = "";
           S.max = null;
-          S.halal = false;
           S.local = false;
         } else if (a == "pk") S.pick = +v;
         else if (a == "close") S.pick = null;
@@ -2637,10 +2642,7 @@
             "origin",
             "company",
             "made",
-            "halal",
-            "img",
-            "e",
-            "em"
+            "img"
           ]) {
             const value = item[key];
             p[key] = typeof value === "string" && !/[<>]/.test(value) ? value.trim() : "";
@@ -2649,14 +2651,11 @@
           p.b ||= "Unknown brand";
           p.s ||= "Size unavailable";
           p.ing ||= "Not provided";
-          if (/^(no|none|false|true|yes|n\/a|unknown|not verified|-|0)$/i.test(p.halal))
-            p.halal = "";
           for (const key of ["su", "ca", "kcal", "pro", "fat", "na"]) p[key] = numeric(item[key]);
           p.st = ["in", "low", "out"].includes(item.st) ? item.st : null;
           p.eco = ["A", "B", "C"].includes(item.eco) ? item.eco : null;
           p.lactose = typeof item.lactose === "boolean" ? item.lactose : null;
           p.umkm = item.umkm === true;
-          if (offline) p.e = String.fromCodePoint((p.e || "?").codePointAt(0));
           pic(p);
           products.push(p);
           seen.add(p.id);

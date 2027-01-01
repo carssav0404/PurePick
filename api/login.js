@@ -1,15 +1,19 @@
-const endpoint = require("../lib/http");
+const { randomBytes } = require("node:crypto");
+const { loginReady, appOrigin, authorizeUrl } = require("../lib/google");
 
-module.exports = endpoint(
-  ["GET"],
-  (req, res, request, url) => {
-    const target = new URL("/auth/v1/authorize", url);
-    target.searchParams.set("provider", "google");
-    const origin =
-      process.env.APP_URL || (process.env.VERCEL_URL && "https://" + process.env.VERCEL_URL);
-    if (origin) target.searchParams.set("redirect_to", new URL(origin).origin);
-    // Without an explicit origin Supabase uses the configured Site URL.
-    return res.redirect(302, target.toString());
-  },
-  { redirect: true },
-);
+module.exports = (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  if (req.method !== "GET") {
+    res.setHeader("Allow", "GET");
+    return res.status(405).json({ error: "Method not allowed" });
+  }
+  if (!loginReady()) return res.status(503).json({ error: "Login is not set up" });
+  // The callback checks this cookie, so nobody can finish a login they did not start.
+  const state = randomBytes(24).toString("base64url");
+  const secure = appOrigin().startsWith("https:") ? "; Secure" : "";
+  res.setHeader(
+    "Set-Cookie",
+    `pp_login=${state}; Path=/api/callback; Max-Age=600; HttpOnly; SameSite=Lax${secure}`,
+  );
+  return res.redirect(302, authorizeUrl(state));
+};

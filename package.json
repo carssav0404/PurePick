@@ -1,16 +1,22 @@
 {
-  "name": "purepick-supabase",
+  "name": "purepick",
   "private": true,
   "scripts": {
     "demo": "node server.js --demo",
     "start": "node --env-file-if-exists=.env.local server.js",
     "test": "node --test",
-    "check:live": "node --env-file-if-exists=.env.local scripts/check.js"
+    "check:live": "node --env-file-if-exists=.env.local scripts/check.js",
+    "db:setup": "node --env-file-if-exists=.env.local scripts/setup-db.js",
+    "db:import": "node --env-file-if-exists=.env.local scripts/import-products.js"
   },
   "engines": {
     "node": ">=22.13"
   },
+  "dependencies": {
+    "mongodb": "^7.10.1"
+  },
   "devDependencies": {
-    "@electric-sql/pglite": "0.6.4"
+    "csv-parse": "^7.0.3",
+    "mongodb-memory-server-core": "^12.1.0"
   }
 }
