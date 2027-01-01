@@ -1,9 +1,9 @@
-b,n,c,s,p,st,aisle,img,ing,kcal,su,ca,pro,fat,na,eco,company,origin,made,umkm,source,lactose
-Farm Fresh,Fresh Milk,Dairy,1L,7.9,in,,,Fresh cow’s milk,,4.7,4.7,,,,,,Malaysia,,,,true
-Farm Fresh,Low Fat Milk,Dairy,1L,8.5,in,,,Fresh low-fat milk,,4.8,4.9,,,,,,Malaysia,,,,true
-Farm Fresh,Soy Milk,Dairy,1L,6.9,in,,,Check pack label,,,,,,,,,Malaysia,,,,false
-Spritzer,Natural Mineral Water,Beverages,1.5L,2.2,in,,,Natural mineral water,,0,0,,,,,,Malaysia,,,,
-Spritzer,Sparkling Mineral Water,Beverages,325ml,2.0,in,,,Carbonated mineral water,,0,0,,,,,,Malaysia,,,,
-Mamee,Monster Noodle Snack,Snacks,200g,6.5,in,,,Check pack label,,,,,,,,,Malaysia,,,,
-Julie’s,Peanut Butter Sandwich,Snacks,360g,8.9,in,,,Check pack label,,,,,,,,,Malaysia,,,,
-Hup Seng,Cream Crackers,Snacks,428g,7.5,in,,,Check pack label,,,,,,,,,Malaysia,,,,
+brand,name,category,subgroup,size,price,stock,aisle,image,ingredients,calories,sugar,carbs,protein,fat,sodium,greenScore,company,origin,made,umkm,lactose
+Farm Fresh,Fresh Milk,Dairy,,1L,7.9,in,,,Fresh cow’s milk,,4.7,4.7,,,,,,Malaysia,,,true
+Farm Fresh,Low Fat Milk,Dairy,,1L,8.5,in,,,Fresh low-fat milk,,4.8,4.9,,,,,,Malaysia,,,true
+Farm Fresh,Soy Milk,Dairy,,1L,6.9,in,,,Check pack label,,,,,,,,,Malaysia,,,false
+Spritzer,Natural Mineral Water,Beverages,,1.5L,2.2,in,,,Natural mineral water,,0,0,,,,,,Malaysia,,,
+Spritzer,Sparkling Mineral Water,Beverages,,325ml,2.0,in,,,Carbonated mineral water,,0,0,,,,,,Malaysia,,,
+Mamee,Monster Noodle Snack,Snacks,,200g,6.5,in,,,Check pack label,,,,,,,,,Malaysia,,,
+Julie’s,Peanut Butter Sandwich,Snacks,,360g,8.9,in,,,Check pack label,,,,,,,,,Malaysia,,,
+Hup Seng,Cream Crackers,Snacks,,428g,7.5,in,,,Check pack label,,,,,,,,,Malaysia,,,

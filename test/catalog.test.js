@@ -20,7 +20,7 @@ const products = [
     lactose: false,
     su: 6,
     pro: 4,
-    eco: "C",
+    eco: "E",
   }),
   row(3, "Gamma", "Milk", "Dairy", "2L", 6, { st: "in", lactose: true, su: 4 }),
   row(4, "Delta", "Milk", "Dairy", "1L", 7, {
@@ -38,7 +38,7 @@ const search = (q) => runQuery("search", products, "/api/search?" + q);
 
 test("unknown values stay unknown", () => {
   const p = products[6];
-  for (const key of ["ecoRating", "stock", "lactose", "sugar"]) assert.equal(p[key], null);
+  for (const key of ["greenScore", "stock", "lactose", "sugar"]) assert.equal(p[key], null);
   assert.equal(p.size, "200g");
   assert.equal(p.subgroup, "Snacks");
   assert.equal(normalizeProduct({ ...products[6], subgroup: "Biscuits" }).subgroup, "Biscuits");
@@ -58,7 +58,7 @@ for (const [query, expected] of [
   ["goal=eco", "1"],
   ["goal=lf", "1,2,4,5"],
   ["hideOut=true&category=Dairy", "2,3,4,5"],
-  ["hideEcoC=true&category=Dairy", "1,3,4,5"],
+  ["hideLowGreen=true&category=Dairy", "1,3,4,5"],
 ]) {
   test("search " + query, () => assert.equal(ids(search(query).body.items), expected));
 }
@@ -103,7 +103,7 @@ test("compare marks the best values", () => {
   assert.equal(ids(body.products), "1,2,3");
   assert.deepEqual(body.best.price, ["2"]);
   assert.deepEqual(body.best.sugar, ["1", "3"]);
-  assert.deepEqual(body.best.pro, ["2"]);
+  assert.deepEqual(body.best.protein, ["2"]);
   assert.deepEqual(body.best.fat, []);
 });
 for (const [query, status] of [

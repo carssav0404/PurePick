@@ -1381,7 +1381,7 @@
       <main id="app"></main>
     </div>
     <div class="w mut" id="catalog-status" role="status"></div>
-    <p class="mut" style="text-align:center">Nutrition data from <a href="https://world.openfoodfacts.org">Open Food Facts</a> (ODbL) and product pages. Check the pack before buying.</p>
+    <p class="mut" style="text-align:center">Green Score grades environmental impact, from A+ (best) to F. It covers food only, so household items show a brand score instead: WWF Palm Oil Buyers Scorecard 2026 (© WWF), NRDC Issue with Tissue 2026, or certificates listed by the maker. Green Score and nutrition data from <a href="https://world.openfoodfacts.org">Open Food Facts</a> (ODbL) and product pages. Check the pack before buying.</p>
 
     <div id="sheet"></div>
     <div id="toast" role="status" aria-atomic="true"></div>
@@ -1439,147 +1439,7 @@
       if (offline) document.getElementById("demo-note").hidden = false;
       const storeKey = offline ? "pp-demo" : "pp";
       const catalogKey = offline ? "ppd-demo" : "ppd";
-      function M(id, b, n, c, s, p, e, eco, st, su, ca, ing) {
-        return {
-          id: id,
-          b: b,
-          n: n,
-          c: c,
-          s: s,
-          p: p,
-          e: e,
-          eco: eco,
-          st: st,
-          su: su,
-          ca: ca,
-          ing: ing
-        };
-      }
-      var P = [
-        M(
-          1,
-          "Farm Fresh",
-          "Fresh Milk",
-          "Dairy",
-          "1L",
-          7.9,
-          "",
-          "",
-          "in",
-          4.7,
-          4.7,
-          "Fresh cow’s milk"
-        ),
-        M(
-          2,
-          "Farm Fresh",
-          "Low Fat Milk",
-          "Dairy",
-          "1L",
-          8.5,
-          "",
-          "",
-          "in",
-          4.8,
-          4.9,
-          "Fresh low-fat milk"
-        ),
-        M(
-          3,
-          "Farm Fresh",
-          "Soy Milk",
-          "Dairy",
-          "1L",
-          6.9,
-          "",
-          "",
-          "in",
-          null,
-          null,
-          "Check pack label"
-        ),
-        M(
-          4,
-          "Spritzer",
-          "Natural Mineral Water",
-          "Beverages",
-          "1.5L",
-          2.2,
-          "",
-          "",
-          "in",
-          0,
-          0,
-          "Natural mineral water"
-        ),
-        M(
-          5,
-          "Spritzer",
-          "Sparkling Mineral Water",
-          "Beverages",
-          "325ml",
-          2.0,
-          "",
-          "",
-          "in",
-          0,
-          0,
-          "Carbonated mineral water"
-        ),
-        M(
-          6,
-          "Mamee",
-          "Monster Noodle Snack",
-          "Snacks",
-          "200g",
-          6.5,
-          "",
-          "",
-          "in",
-          null,
-          null,
-          "Check pack label"
-        ),
-        M(
-          7,
-          "Julie’s",
-          "Peanut Butter Sandwich",
-          "Snacks",
-          "360g",
-          8.9,
-          "",
-          "",
-          "in",
-          null,
-          null,
-          "Check pack label"
-        ),
-        M(
-          8,
-          "Hup Seng",
-          "Cream Crackers",
-          "Snacks",
-          "428g",
-          7.5,
-          "",
-          "",
-          "in",
-          null,
-          null,
-          "Check pack label"
-        )
-      ];
-      var BR = {
-        "Farm Fresh": "Farm Fresh Berhad",
-        Spritzer: "Spritzer Bhd",
-        Mamee: "Mamee-Double Decker",
-        "Julie’s": "Perfect Food Manufacturing",
-        "Hup Seng": "Hup Seng Industries"
-      };
-      P.forEach(function (p) {
-        p.company = BR[p.b];
-        p.origin = "Malaysia";
-      });
+      var P = [];
       // Shown when a product has no photo. Same line icons as the category buttons.
       function productIcon(group) {
         const paths = {
@@ -1596,10 +1456,10 @@
           return;
         }
         var src =
-          p.img && /^[\w\/.:-]+$/.test(p.img)
-            ? p.img
+          p.image && /^[\w\/.:-]+$/.test(p.image)
+            ? p.image
             : "images/" +
-              (p.b + " " + p.n)
+              (p.brand + " " + p.name)
                 .toLowerCase()
                 .replace(/[’']/g, "")
                 .replace(/[^a-z0-9]+/g, "-")
@@ -1612,16 +1472,13 @@
           group +
           "')\">";
       }
-      P.forEach(function (p) {
-        if (p.c == "Dairy") p.lactose = p.id != 3;
-      });
-      P.forEach(pic);
+      var GREEN = ["A+", "A", "B", "C", "D", "E", "F"];
       var CATS = ["All", "Food", "Drinks", "Household"],
         GOALS = [
           ["", "Any goal"],
           ["su", "Low sugar"],
           ["ca", "Low carb"],
-          ["eco", "Eco A"],
+          ["eco", "Green Score A"],
           ["lf", "Lactose free"]
         ];
       var ORDER = [0, 3, 2, 1, 4],
@@ -1629,7 +1486,7 @@
       var S = {
         view: "home",
         cart: {},
-        cmp: [1, 3],
+        cmp: [],
         pick: null,
         pid: null,
         q: "",
@@ -1679,9 +1536,9 @@
         }
       }
       function grp(p) {
-        return /household|softener|clean|laundry/i.test(p.c)
+        return /household|softener|clean|laundry/i.test(p.category)
           ? "Household"
-          : /dairy|beverage|drink/i.test(p.c)
+          : /dairy|beverage|drink/i.test(p.category)
             ? "Drinks"
             : "Food";
       }
@@ -1743,14 +1600,18 @@
       }
       function tags(p) {
         var t = [],
-          h = p.c != "Household";
-        if (p.c == "Dairy" && p.lactose === false) t.push(["Lactose free", "#dfe9fb"]);
-        if (p.c == "Dairy" && p.lactose === true) t.push(["Contains lactose", "#fbe0ea"]);
+          h = p.category != "Household";
+        if (p.category == "Dairy" && p.lactose === false) t.push(["Lactose free", "#dfe9fb"]);
+        if (p.category == "Dairy" && p.lactose === true) t.push(["Contains lactose", "#fbe0ea"]);
         if (p.origin == "Malaysia") t.push(["Local brand", "#d7f0dc"]);
         if (p.umkm) t.push(["Local SME", "#fde7c8"]);
-        if (h && p.su != null && p.su <= 5) t.push(["Low sugar", "#fde7c8"]);
-        if (h && p.ca != null && p.ca <= 10) t.push(["Low carb", "#dfe9fb"]);
-        if (p.eco == "A") t.push(["Eco A", "#d7f0dc"]);
+        if (h && p.sugar != null && p.sugar <= 5) t.push(["Low sugar", "#fde7c8"]);
+        if (h && p.carbs != null && p.carbs <= 10) t.push(["Low carb", "#dfe9fb"]);
+        if (p.greenScore)
+          t.push([
+            "Green Score " + p.greenScore,
+            p.greenScore[0] == "A" || p.greenScore == "B" ? "#d7f0dc" : "EF".includes(p.greenScore) ? "#fde0d8" : "#fdf0c4"
+          ]);
         return t
           .map(function (x) {
             return '<span class="tag" style="background:' + x[1] + '">' + x[0] + "</span>";
@@ -1759,12 +1620,12 @@
       }
       function nut(p) {
         return [
-          ["Energy", p.kcal, "kcal"],
-          ["Sugar", p.su, "g"],
-          ["Carbs", p.ca, "g"],
-          ["Protein", p.pro, "g"],
+          ["Energy", p.calories, "kcal"],
+          ["Sugar", p.sugar, "g"],
+          ["Carbs", p.carbs, "g"],
+          ["Protein", p.protein, "g"],
           ["Fat", p.fat, "g"],
-          ["Sodium", p.na, "mg"]
+          ["Sodium", p.sodium, "mg"]
         ];
       }
       function val(v, u) {
@@ -1779,40 +1640,40 @@
           '">' +
           p.e +
           '</div><div class="br">' +
-          p.b +
+          p.brand +
           " · " +
-          p.s +
+          p.size +
           '</div><div class="nm">' +
-          p.n +
+          p.name +
           '</div><div class="pc">' +
-          rm(p.p) +
+          rm(p.price) +
           '</div><div style="font-size:11px">' +
-          stl(p.st) +
+          stl(p.stock) +
           '</div><div style="margin-top:6px">' +
           tags(p) +
           "</div>" +
-          (p.c != "Household"
-            ? '<div class="mut">Sugar ' + val(p.su, "g") + " · Carbs " + val(p.ca, "g") + "</div>"
+          (p.category != "Household"
+            ? '<div class="mut">Sugar ' + val(p.sugar, "g") + " · Carbs " + val(p.carbs, "g") + "</div>"
             : "") +
           '<div class="g1">' +
           btn("Alternatives", "open", p.id) +
-          btn("+ Basket", "add", p.id, "", p.st == "out") +
+          btn("+ Basket", "add", p.id, "", p.stock == "out") +
           "</div></div>"
         );
       }
       function list() {
         var l = P.filter(function (p) {
-          var h = p.c != "Household";
+          var h = p.category != "Household";
           if (S.cat != "All" && grp(p) != S.cat) return 0;
-          if (S.q && (p.b + " " + p.n).toLowerCase().indexOf(S.q.toLowerCase()) < 0) return 0;
-          if (S.max != null && p.p > S.max) return 0;
-          if (S.goal == "su" && !(h && p.su != null && p.su <= 5)) return 0;
-          if (S.goal == "ca" && !(h && p.ca != null && p.ca <= 10)) return 0;
-          if (S.goal == "lf" && !(p.c == "Dairy" && p.lactose === false)) return 0;
-          if (S.goal == "eco" && p.eco != "A") return 0;
+          if (S.q && (p.brand + " " + p.name).toLowerCase().indexOf(S.q.toLowerCase()) < 0) return 0;
+          if (S.max != null && p.price > S.max) return 0;
+          if (S.goal == "su" && !(h && p.sugar != null && p.sugar <= 5)) return 0;
+          if (S.goal == "ca" && !(h && p.carbs != null && p.carbs <= 10)) return 0;
+          if (S.goal == "lf" && !(p.category == "Dairy" && p.lactose === false)) return 0;
+          if (S.goal == "eco" && !["A+", "A"].includes(p.greenScore)) return 0;
           if (S.local && p.origin != "Malaysia" && !p.umkm) return 0;
-          if (S.hideOut && p.st == "out") return 0;
-          if (S.ecoOnly && p.eco == "C") return 0;
+          if (S.hideOut && p.stock == "out") return 0;
+          if (S.ecoOnly && ["E", "F"].includes(p.greenScore)) return 0;
           return 1;
         });
         const key = JSON.stringify([
@@ -1829,9 +1690,9 @@
           shown = 24;
           lastFilter = key;
         }
-        if (S.sort === "low") l.sort((a, b) => a.p - b.p);
-        if (S.sort === "high") l.sort((a, b) => b.p - a.p);
-        if (S.sort === "name") l.sort((a, b) => a.n.localeCompare(b.n));
+        if (S.sort === "low") l.sort((a, b) => a.price - b.price);
+        if (S.sort === "high") l.sort((a, b) => b.price - a.price);
+        if (S.sort === "name") l.sort((a, b) => a.name.localeCompare(b.name));
         const n = Math.min(shown, l.length);
         return `<div class="row results"><span role="status">${n} of ${l.length} products</span><select class="chip" aria-label="Sort products" data-f="sort">${[
           ["", "Default order"],
@@ -1884,12 +1745,7 @@
           '<button class="fc f2" data-a="go" data-v="basket"><i aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M2 10h20l-3 10H5zM6 10l4-7m8 7-4-7m-4 11v2m4-2v2"/></svg></i><b>Smart Grocery Basket</b>Save your monthly grocery list.</button>' +
           '<button class="fc f3" data-a="filt"><i aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 6h5m4 0h9M3 18h9m4 0h5M8 4h4v4H8zM12 16h4v4h-4z"/></svg></i><b>Smart Filtering System</b>Narrow results by goal and budget.</button></div>' +
           '<div class="row heading"><h2>Popular picks</h2><button class="link" data-a="browse" data-v="All">View all &rarr;</button></div><div class="grid picks">' +
-          (DEMO
-            ? [1, 4, 6, 8].map(g)
-            : offline
-              ? [1, 81, 121, 181].map(g).filter(Boolean)
-              : P.slice(0, 4)
-          )
+          (offline ? [1, 81, 121, 181].map(g).filter(Boolean) : P.slice(0, 4))
             .map(card)
             .join("") +
           "</div>"
@@ -1900,7 +1756,7 @@
             Math.max.apply(
               0,
               P.map(function (p) {
-                return p.p;
+                return p.price;
               })
             )
           ),
@@ -1938,32 +1794,32 @@
       function product() {
         var p = g(S.pid),
           al = P.filter(function (x) {
-            return x.c == p.c && x.id != p.id;
+            return x.category == p.category && x.id != p.id;
           }).sort(function (a, b) {
-            return a.p - b.p;
+            return a.price - b.price;
           }),
-          h = p.c != "Household";
+          h = p.category != "Household";
         return (
           '<div class="trail"><button data-a="go" data-v="home">Home</button> / <button data-a="go" data-v="finder">Finder</button> / Product details</div><div class="panel"><div class="alt"><div class="th t' +
           (p.id % 5) +
           '">' +
           p.e +
           '</div><div><div class="br">' +
-          p.b +
+          p.brand +
           " · " +
-          p.s +
+          p.size +
           '</div><div class="nm" style="font-size:17px">' +
-          p.n +
+          p.name +
           '</div><div class="pc">' +
-          rm(p.p) +
+          rm(p.price) +
           ' <span style="font-size:11px;font-weight:500">at AEON</span></div><div style="font-size:12px">' +
-          stl(p.st) +
+          stl(p.stock) +
           (p.aisle ? " · " + p.aisle : "") +
           "</div></div></div>" +
           '<div style="margin:10px 0 6px">' +
           tags(p) +
           '</div><div style="font-size:12px"><b>Ingredients:</b> ' +
-          p.ing +
+          p.ingredients +
           "</div>" +
           '<div class="info">' +
           (h
@@ -1983,6 +1839,7 @@
             : "") +
           "<div><b>Brand info</b>" +
           [
+            ["Brand score", p.brandScore],
             ["Company", p.company],
             ["Brand from", p.origin],
             ["Made in", p.made],
@@ -1996,31 +1853,31 @@
             .join("") +
           "</div></div>" +
           '<div class="g2" style="margin-top:12px">' +
-          btn("+ Basket", "add", p.id, "", p.st == "out") +
+          btn("+ Basket", "add", p.id, "", p.stock == "out") +
           btn("Compare", "cmpw", p.id) +
           "</div></div>" +
-          (p.st == "out"
+          (p.stock == "out"
             ? '<div class="panel" style="background:#fde7c8;color:#2B2433;border:0">Out of stock at AEON. These alternatives are available instead.</div>'
             : "") +
           '<h2>Alternatives</h2><div class="mut">Other brands in ' +
-          p.c +
+          p.category +
           ", cheapest first.</div>" +
           al
             .map(function (a) {
-              var d = a.p - p.p;
+              var d = a.price - p.price;
               return (
                 '<div class="panel"><div class="alt"><div class="th t' +
                 (a.id % 5) +
                 '">' +
                 a.e +
                 '</div><div><div class="row"><div><div class="br">' +
-                a.b +
+                a.brand +
                 " · " +
-                a.s +
+                a.size +
                 '</div><div class="nm">' +
-                a.n +
+                a.name +
                 '</div></div><div style="text-align:right"><div class="pc" style="margin:0">' +
-                rm(a.p) +
+                rm(a.price) +
                 '</div><span class="diff" style="background:' +
                 (d < 0 ? "#dff0d3" : d > 0 ? "#fde7c8" : "#e8e2fb") +
                 '">' +
@@ -2029,10 +1886,10 @@
                 '<div style="margin:8px 0 4px">' +
                 tags(a) +
                 '</div><div style="font-size:11px;color:var(--mut)">' +
-                a.ing +
+                a.ingredients +
                 '</div><div class="g2">' +
                 btn("Compare", "cmp2", p.id + "," + a.id) +
-                btn("+ Basket", "add", a.id, "", a.st == "out") +
+                btn("+ Basket", "add", a.id, "", a.stock == "out") +
                 "</div></div></div></div>"
               );
             })
@@ -2050,9 +1907,9 @@
               '">' +
               p.e +
               "</div><b>" +
-              p.b +
+              p.brand +
               "</b><div>" +
-              p.n +
+              p.name +
               '</div><div style="margin-top:6px"><button class="chip" data-a="pk" data-v="' +
               i +
               '">Change</button>' +
@@ -2095,13 +1952,13 @@
           );
         }
         var hh = C.every(function (p) {
-            return p.c != "Household";
+            return p.category != "Household";
           }),
           u = function (p) {
-            return p.p / (parseFloat(p.s) * (/kg|L$/.test(p.s) && !/mL/.test(p.s) ? 10 : 1));
+            return p.price / (parseFloat(p.size) * (/kg|L$/.test(p.size) && !/mL/.test(p.size) ? 10 : 1));
           };
         var ch = C.slice().sort(function (a, b) {
-          return a.p - b.p;
+          return a.price - b.price;
         })[0];
         return (
           '<h2 style="margin-top:4px">Compare</h2><div class="mut">Choose up to 3 products from the same category.</div><div class="slots" style="margin-top:10px">' +
@@ -2112,44 +1969,44 @@
           C.map(function (p) {
             var cell = document.createElement("th");
             cell.scope = "col";
-            cell.textContent = p.b + " " + p.n;
+            cell.textContent = p.brand + " " + p.name;
             return cell.outerHTML;
           }).join("") +
           "</tr></thead>" +
           row(
             "Price",
             function (p) {
-              return p.p;
+              return p.price;
             },
             function (p) {
-              return rm(p.p);
+              return rm(p.price);
             },
             -1
           ) +
           row("Size", 0, function (p) {
-            return p.s;
+            return p.size;
           }) +
           row("Ingredients", 0, function (p) {
-            return p.ing;
+            return p.ingredients;
           }) +
           (hh
             ? row(
                 "Sugar /100",
                 function (p) {
-                  return p.su;
+                  return p.sugar;
                 },
                 function (p) {
-                  return val(p.su, "g");
+                  return val(p.sugar, "g");
                 },
                 -1
               ) +
               row(
                 "Carbs /100",
                 function (p) {
-                  return p.ca;
+                  return p.carbs;
                 },
                 function (p) {
-                  return val(p.ca, "g");
+                  return val(p.carbs, "g");
                 },
                 -1
               )
@@ -2167,6 +2024,7 @@
                 .join("")
             : "") +
           [
+            ["Brand score", "brandScore"],
             ["Company", "company"],
             ["Brand from", "origin"],
             ["Made in", "made"]
@@ -2181,7 +2039,7 @@
             return p.origin == "Malaysia" || p.umkm ? "✓" : "—";
           }) +
           (C.some(function (p) {
-            return p.c == "Dairy";
+            return p.category == "Dairy";
           })
             ? row("Lactose", 0, function (p) {
                 return p.lactose === false
@@ -2192,29 +2050,29 @@
               })
             : "") +
           row(
-            "Eco rating",
+            "Green Score",
             function (p) {
-              return "ABC".indexOf(p.eco);
+              return GREEN.indexOf(p.greenScore);
             },
             function (p) {
-              return "Eco " + (p.eco || "—");
+              return p.greenScore || "Not rated";
             },
             -1
           ) +
           row("Stock", 0, function (p) {
-            return stl(p.st);
+            return stl(p.stock);
           }) +
           "<tr><th></th>" +
           C.map(function (p) {
-            return "<td>" + btn("+ Basket", "add", p.id, "full", p.st == "out") + "</td>";
+            return "<td>" + btn("+ Basket", "add", p.id, "full", p.stock == "out") + "</td>";
           }).join("") +
           "</tr></table></div>" +
           '<div class="panel" style="font-size:13px">Cheapest: <b>' +
-          ch.b +
+          ch.brand +
           " " +
-          ch.n +
+          ch.name +
           "</b> at " +
-          rm(ch.p) +
+          rm(ch.price) +
           '. Green cells show the best value in each row. Add only the one you choose to your basket.</div><div class="g1">' +
           btn("Start over", "cclr") +
           "</div>"
@@ -2228,9 +2086,9 @@
             '">' +
             p.e +
             "</div><b>" +
-            p.b +
+            p.brand +
             "</b><div>" +
-            p.n +
+            p.name +
             '</div><div style="margin-top:6px"><button class="chip" data-a="pk" data-v="' +
             i +
             '">Change</button> <button class="chip" data-a="rmv" data-v="' +
@@ -2256,7 +2114,7 @@
         var oth = S.cmp.filter(function (x, i) {
             return i != S.pick;
           }),
-          lock = oth.length ? g(oth[0]).c : null;
+          lock = oth.length ? g(oth[0]).category : null;
         return (
           '<div class="ov" data-a="close"><div class="sh" data-a="keep"><div class="row"><b>Choose a product</b><button class="chip" data-a="close">Close</button></div>' +
           (lock
@@ -2265,7 +2123,7 @@
           CATS.slice(1)
             .filter(function (c) {
               return P.some(function (p) {
-                return grp(p) == c && (!lock || p.c == lock);
+                return grp(p) == c && (!lock || p.category == lock);
               });
             })
             .map(function (c) {
@@ -2274,7 +2132,7 @@
                 c +
                 "</div>" +
                 P.filter(function (p) {
-                  return grp(p) == c && (!lock || p.c == lock);
+                  return grp(p) == c && (!lock || p.category == lock);
                 })
                   .map(function (p) {
                     return (
@@ -2283,13 +2141,13 @@
                       '"><span>' +
                       p.e +
                       " " +
-                      p.b +
+                      p.brand +
                       " " +
-                      p.n +
+                      p.name +
                       " · " +
-                      p.s +
+                      p.size +
                       "</span><b>" +
-                      rm(p.p) +
+                      rm(p.price) +
                       "</b></button>"
                     );
                   })
@@ -2323,18 +2181,18 @@
             .map(function (i) {
               var p = g(i),
                 q = S.cart[i];
-              t += p.p * q;
+              t += p.price * q;
               return (
                 '<div class="row basket-item" style="padding:10px 0;border-bottom:1px solid var(--line)"><div>' +
                 p.e +
                 " <b>" +
-                p.b +
+                p.brand +
                 " " +
-                p.n +
+                p.name +
                 '</b><div class="mut">' +
-                p.s +
+                p.size +
                 " · " +
-                rm(p.p) +
+                rm(p.price) +
                 '</div></div><div class="qty"><button data-a="dec" data-v="' +
                 i +
                 '">−</button>' +
@@ -2367,7 +2225,7 @@
               "</div>") +
           '<h2>Settings</h2><div class="panel"><div class="tg"><span>Hide out-of-stock items</span>' +
           btn(S.hideOut ? "On" : "Off", "tg", "hideOut") +
-          '</div><div class="tg"><span>Hide Eco C products</span>' +
+          '</div><div class="tg"><span>Hide low Green Scores (E, F)</span>' +
           btn(S.ecoOnly ? "On" : "Off", "tg", "ecoOnly") +
           '</div></div>'
         );
@@ -2391,7 +2249,9 @@
         k = 0;
         app.innerHTML =
           !P.length && ["home", "finder", "compare", "product"].includes(S.view)
-            ? '<div class="panel empty-state"><strong>No products available yet</strong><p>Please check again later.</p><button class="btn c0" data-a="retry">Try again</button></div>'
+            ? document.getElementById("catalog-status").getAttribute("aria-busy") === "true"
+              ? '<div class="panel empty-state"><strong>Loading products...</strong></div>'
+              : '<div class="panel empty-state"><strong>No products available yet</strong><p>Please check again later.</p><button class="btn c0" data-a="retry">Try again</button></div>'
             : V[S.view]();
         document.getElementById("sheet").innerHTML = sheet();
         var n = 0;
@@ -2483,9 +2343,9 @@
         if (a == "cmpw") {
           var p = g(v),
             o = P.filter(function (x) {
-              return x.c == p.c && x.id != p.id;
+              return x.category == p.category && x.id != p.id;
             }).sort(function (x, y) {
-              return x.p - y.p;
+              return x.price - y.p;
             })[0];
           S.cmp = o ? [p.id, o.id] : [p.id];
           return go("compare");
@@ -2514,10 +2374,10 @@
             document.querySelector("#nav [data-v=basket]").classList.add("bump")
           );
           add(v);
-          toast(g(v).n + " added \u00b7 " + S.cart[v] + " in basket");
+          toast(g(v).name + " added \u00b7 " + S.cart[v] + " in basket");
         } else if (a == "addall") {
           S.cmp.forEach(function (i) {
-            if (g(i).st != "out") add(i);
+            if (g(i).stock != "out") add(i);
           });
           toast("Added to basket");
         } else if (a == "dec") {
@@ -2629,31 +2489,32 @@
         const seen = new Set(),
           products = [];
         for (const item of rows) {
-          if (!item || !Number.isSafeInteger(item.id) || item.id <= 0 || seen.has(item.id))
-            continue;
-          const p = { id: item.id, p: numeric(item.p) };
+          const id = Number(item?.id);
+          if (!Number.isSafeInteger(id) || id <= 0 || seen.has(id)) continue;
+          const p = { id, price: numeric(item.price) };
           for (const key of [
-            "b",
-            "n",
-            "c",
-            "s",
-            "ing",
+            "brand",
+            "name",
+            "category",
+            "size",
+            "ingredients",
             "aisle",
             "origin",
+            "brandScore",
             "company",
             "made",
-            "img"
+            "image"
           ]) {
             const value = item[key];
             p[key] = typeof value === "string" && !/[<>]/.test(value) ? value.trim() : "";
           }
-          if (!p.n || !p.c || p.p === null) continue;
-          p.b ||= "Unknown brand";
-          p.s ||= "Size unavailable";
-          p.ing ||= "Not provided";
-          for (const key of ["su", "ca", "kcal", "pro", "fat", "na"]) p[key] = numeric(item[key]);
-          p.st = ["in", "low", "out"].includes(item.st) ? item.st : null;
-          p.eco = ["A", "B", "C"].includes(item.eco) ? item.eco : null;
+          if (!p.name || !p.category || p.price === null) continue;
+          p.brand ||= "Unknown brand";
+          p.size ||= "Size unavailable";
+          p.ingredients ||= "Not provided";
+          for (const key of ["sugar", "carbs", "calories", "protein", "fat", "sodium"]) p[key] = numeric(item[key]);
+          p.stock = ["in", "low", "out"].includes(item.stock) ? item.stock : null;
+          p.greenScore = GREEN.includes(item.greenScore) ? item.greenScore : null;
           p.lactose = typeof item.lactose === "boolean" ? item.lactose : null;
           p.umkm = item.umkm === true;
           pic(p);
@@ -2665,7 +2526,7 @@
         DEMO = false;
         S.pick = null;
         S.cmp = S.cmp.filter(g);
-        if (S.cmp.length) S.cmp = S.cmp.filter((id) => g(id).c === g(S.cmp[0]).c);
+        if (S.cmp.length) S.cmp = S.cmp.filter((id) => g(id).category === g(S.cmp[0]).category);
         if (!g(S.pid)) {
           S.pid = null;
           if (S.view === "product") S.view = "finder";
@@ -2680,12 +2541,13 @@
       function loadCatalog() {
         var status = document.getElementById("catalog-status");
         if (status.getAttribute("aria-busy") === "true") return;
-        var fallback = DEMO ? "Showing sample products" : "Showing saved products";
+        var fallback = DEMO ? "No products loaded" : "Showing saved products";
         if (location.protocol === "file:") {
           status.textContent = fallback;
           return;
         }
         status.setAttribute("aria-busy", "true");
+        if (!P.length) render();
         if (DEMO) document.body.classList.add("loading");
         status.textContent = "Updating catalog \u00b7 " + fallback;
         const controller = new AbortController();
@@ -2721,6 +2583,7 @@
             document.body.classList.remove("loading");
             clearTimeout(timeout);
             status.setAttribute("aria-busy", "false");
+            if (!P.length) render();
           });
       }
       loadCatalog();

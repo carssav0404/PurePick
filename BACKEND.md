@@ -22,7 +22,7 @@ The full definition is in lib/schema.js. Atlas rejects documents that break thes
 | baskets | user: userId (the user's _id as text), items (product id to quantity), updatedAt | userId |
 | counters | sequence. Holds the last product id, so a deleted id is never reused | |
 
-Empty product values are stored as null, meaning unknown. Add products with the importer, not by hand, so they get a correct id.
+Empty product fields are not stored. The API returns them as null or empty text, meaning unknown. Add products with the importer, not by hand, so they get a correct id.
 
 To make someone an admin, set role to "admin" on their users document in Atlas. Logging in again keeps it. No endpoint uses the role yet.
 
@@ -34,7 +34,7 @@ GET /api/auth returns {"name"}. GET /api/basket returns {"items"}. POST /api/bas
 
 ## Catalog endpoints
 
-These three return products in the long format documented in lib/productShape.js (brand, name, category, size, price and so on). GET /api/products keeps the short database names because public/index.html reads them. Errors are always {"error":"message"}: 400 for bad input, 404 for an unknown product. All of them also work offline with npm run demo.
+Every endpoint returns products with the same full names as the CSV and MongoDB, documented in lib/productShape.js (brand, name, category, size, price and so on). GET /api/products returns all of them as one list. Errors are always {"error":"message"}: 400 for bad input, 404 for an unknown product. All of them also work offline with npm run demo.
 
 ### GET /api/search
 
@@ -45,8 +45,8 @@ Returns {"total", "limit", "offset", "items"}. All parameters are optional and u
 | q | text found in the brand or name |
 | category | All, Food, Drinks, Household, or an exact category such as Dairy |
 | maxPrice | highest price in RM |
-| goal | su (low sugar), ca (low carb), eco (Eco A), lf (lactose free) |
-| local, hideOut, hideEcoC | true or false |
+| goal | su (low sugar), ca (low carb), eco (Green Score A or A+), lf (lactose free) |
+| local, hideOut, hideLowGreen | true or false |
 | sort | low, high, name |
 | limit, offset | page size 1 to 100 (default 24), and how many to skip |
 

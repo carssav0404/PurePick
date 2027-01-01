@@ -37,7 +37,7 @@ beforeEach(async () => {
     await db.collection(name).deleteMany({});
 });
 
-const HEAD = "b,n,c,s,p,st,lactose,subgroup\n";
+const HEAD = "brand,name,category,size,price,stock,lactose,subgroup\n";
 const load = (lines, options) => {
   const { products, errors } = readCsv(HEAD + lines);
   assert.deepEqual(errors, []);
@@ -98,17 +98,17 @@ async function login(t, claims = {}, { cookie } = {}) {
   };
 }
 
-test("the 300 demo products import and keep the page's format", async () => {
+test("the 300 demo products import and use full field names", async () => {
   const { products, errors } = readCsv(fs.readFileSync("database/products-dummy.csv", "utf8"));
   assert.deepEqual(errors, []);
   assert.deepEqual(await saveProducts(db, products), { added: 300, updated: 0, deleted: 0 });
   const { body, cache } = await get("/api/products");
   assert.match(cache, /s-maxage/);
   assert.equal(body.length, 300);
-  const { id, b, n, c, s, p, su, umkm, lactose, ing } = body[0];
+  const { id, brand, name, category, size, price, sugar, umkm, lactose, ingredients } = body[0];
   assert.deepEqual(
-    [id, b, n, c, s, p, su, umkm, lactose, ing],
-    [1, "Demo Padi", "Fresh Milk", "Dairy", "250ml", 2.35, 2, true, true, ""],
+    [id, brand, name, category, size, price, sugar, umkm, lactose, ingredients],
+    ["1", "Demo Padi", "Fresh Milk", "Dairy", "250ml", 2.35, 2, true, true, ""],
   );
 });
 
@@ -153,21 +153,40 @@ test("importing again keeps ids, and deleted ids are never reused", async () => 
   );
 });
 
+test("empty fields are not stored, and read back as unknown", async () => {
+  await load("A,Milk,Dairy,1L,8,,,\n");
+  const { updatedAt, ...saved } = await db.collection("products").findOne();
+  assert.deepEqual(saved, {
+    _id: 1,
+    brand: "A",
+    name: "Milk",
+    category: "Dairy",
+    subgroup: "Dairy",
+    size: "1L",
+    price: 8,
+  });
+  const { product } = (await get("/api/alternatives?id=1")).body;
+  assert.deepEqual(
+    [product.stock, product.sugar, product.made, product.umkm],
+    [null, null, "", false],
+  );
+});
+
 test("the importer reports every mistake with its line", () => {
   const { errors } = readCsv(
     HEAD +
       "A,Milk,Dairy,1L,RM 8,in,,\nB,,Dairy,1L,-1,maybe,yes,\nC,Tea,Tea,1L,2,,,\nC,Tea,Tea,1L,3,,,\n",
   );
   assert.deepEqual(errors, [
-    'Line 2: "p" must be a plain number, not "RM 8"',
-    'Line 3: "n" is empty',
-    'Line 3: "p" must be a plain number, not "-1"',
+    'Line 2: "price" must be a plain number, not "RM 8"',
+    'Line 3: "name" is empty',
+    'Line 3: "price" must be a plain number, not "-1"',
     'Line 3: "lactose" must be true, false or empty',
-    'Line 3: "st" must be in, low, out or empty',
+    'Line 3: "stock" must be in, low, out or empty',
     "Line 5: same brand, name and size as line 4",
   ]);
-  assert.match(readCsv("b,n\nA,B\n").errors[0], /Missing column "c"/);
-  assert.match(readCsv("b,n,c,s,p,price\nA,B,C,1L,2,2\n").errors[0], /Unknown column "price"/);
+  assert.match(readCsv("brand,name\nA,B\n").errors[0], /Missing column "category"/);
+  assert.match(readCsv("b,n,c,s,p,weight\nA,B,C,1L,2,2\n").errors[0], /Unknown column "weight"/);
 });
 
 test("first login creates a user, the next one updates it and keeps the role", async (t) => {
@@ -268,7 +287,7 @@ test("MongoDB itself rejects invalid documents", async (t) => {
     { price: "8" },
     { price: -1 },
     { stock: "yes" },
-    { ecoRating: "D" },
+    { greenScore: "G" },
     { _id: "60" },
     { name: "" },
   ])

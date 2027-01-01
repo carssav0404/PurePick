@@ -21,7 +21,7 @@ PurePick is a responsive web app that helps shoppers find and compare budget-fri
 - Lactose labels and a "Lactose free" filter for dairy
 - Brand information and local brand labels
 - Nutrition and ingredient details per product
-- Google login and account settings (hide out-of-stock or Eco C items)
+- Google login and account settings (hide out-of-stock or low Green Score items)
 
 **SDGs:** 12 (Responsible Consumption and Production), 8 (Decent Work and Economic Growth), 9 (Industry, Innovation and Infrastructure), 17 (Partnerships for the Goals).
 
@@ -116,37 +116,37 @@ The first command only checks the file and lists every mistake with its line num
 
 Fill `origin` for every food product.
 
-Required: b, n, c, s, p. Leave a cell empty if you have no source for it.
+Required: brand, name, category, size, price. Leave a cell empty if you do not have a real value for it. Every food and drink product needs its nutrition values; household items do not.
 
 | Column | What to enter | Source |
 |---|---|---|
-| b, n | brand, product name | packaging |
-| c | Dairy or Beverages (shown under Drinks); Snacks or Cereal (Food); Household (cleaning, softener) | - |
+| brand, name | brand, product name | packaging |
+| category | Dairy or Beverages (shown under Drinks); Snacks or Cereal (Food); Household (cleaning, softener) | - |
 | subgroup | kind of product, e.g. Fresh Milk. Alternatives come from the same subgroup, so fill it for all products in a category or for none. Empty = the category | team |
-| s | size, e.g. 1L, 200g | packaging |
-| p | price in RM, number only, e.g. 8.50 | AEON |
-| st | in / low / out | AEON |
+| size | size, e.g. 1L, 200g | packaging |
+| price | price in RM, number only, e.g. 8.50 | AEON |
+| stock | in / low / out | AEON |
 | aisle | branch and aisle | AEON |
-| img | leave empty unless the photo has a different name | - |
-| ing | ingredients | packaging |
-| kcal, su, ca, pro, fat | energy, sugar, carbs, protein, fat per 100 g/ml | nutrition label |
-| na | sodium per 100 g/ml (mg) | nutrition label |
-| eco | A / B / C (agree on the criteria first) | team |
+| image | leave empty unless the photo has a different name | - |
+| ingredients | ingredients | packaging |
+| calories, sugar, carbs, protein, fat | kcal, sugar, carbs, protein, fat per 100 g/ml | nutrition label |
+| sodium | sodium per 100 g/ml (mg) | nutrition label |
+| greenScore | A+ (best), A, B, C, D, E or F. Environmental grade of the product. Empty = not rated | Open Food Facts |
+| brandScore | sustainability score or certificate of the company behind the brand, with its source. Used for household items, because Green Score covers food only | WWF Palm Oil Buyers Scorecard, NRDC, maker's website |
 | company, origin | company, brand's country (local = Malaysia) | official website |
 | made | country of manufacture | packaging |
 | umkm | true if it is a local SME, otherwise false | business profile |
 | lactose | dairy only: true = contains lactose, false = lactose free, empty = unknown | packaging |
-| source | proof link and date checked | - |
 
 Example row:
 
-| b | n | c | s | p | st | origin |
+| brand | name | category | size | price | stock | origin |
 |---|---|---|---|---|---|---|
 | Spritzer | Natural Mineral Water | Beverages | 1.5L | 2.20 | in | Malaysia |
 
 ### Where products-aeon.csv comes from
 - Names, sizes, prices and stock: myAEON2go, Taman Maluri, 1 January 2027.
-- Nutrition and ingredients: [Open Food Facts](https://world.openfoodfacts.org) (Open Database License, credit required) by barcode, and AEON product pages. The `source` column says which. Empty = no reliable source found, so copy it from the pack.
+- Nutrition and ingredients: [Open Food Facts](https://world.openfoodfacts.org) (Open Database License, credit required) by barcode, and AEON product pages. Empty = no reliable source found, so copy it from the pack.
 - `origin` and `company` come from general brand knowledge. Check them before the final report.
 
 ## 6. Add photos
@@ -155,7 +155,7 @@ Example row:
 3. GitHub > `public` > `images` > **Add file** > **Upload files** > **Commit changes**.
 4. Wait 1-2 minutes (Vercel updates by itself), then refresh.
 
-No photo = a simple line icon. If a photo has a different name, write it in the `img` column, e.g. `images/milk.png`.
+No photo = a simple line icon. If a photo has a different name, write it in the `image` column, e.g. `images/milk.png`.
 
 | Sample product | File name |
 |---|---|

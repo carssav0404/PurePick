@@ -17,11 +17,9 @@ const { readCsv, saveProducts } = require("../lib/importer");
   const count = (test) => products.filter(test).length;
   console.log(`${products.length} products checked (project target: 250)`);
   const edible = products.filter((p) => p.category !== "Household");
-  const missing = edible.filter((p) => p.kcal === null).length;
+  const missing = edible.filter((p) => p.calories === undefined).length;
   console.log(`  ${missing} of ${edible.length} food and drink products without nutrition values`);
-  console.log(
-    `  ${count((p) => !p.stock)} without stock status, ${count((p) => !p.source)} without a source`,
-  );
+  console.log(`  ${count((p) => !p.stock)} without stock status`);
   if (flags.includes("--dry-run")) return console.log("Dry run: nothing was saved");
   if (!process.env.MONGODB_URI) throw new Error("Add MONGODB_URI to .env.local first");
   const result = await saveProducts(await getDb(), products, { prune: flags.includes("--prune") });

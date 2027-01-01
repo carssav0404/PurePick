@@ -33,9 +33,9 @@ function createServer({ demo = false } = {}) {
         if (name !== "products" && !queryNames.includes(name))
           return res.status(404).json({ error: "Offline demo" });
         if (req.method !== "GET") return res.status(405).json({ error: "GET only" });
-        const rows = getDemoProducts();
-        if (name === "products") return res.json(rows);
-        const { status, body } = runQuery(name, rows.map(normalizeProduct), req.url);
+        const products = getDemoProducts().map(normalizeProduct);
+        if (name === "products") return res.json(products);
+        const { status, body } = runQuery(name, products, req.url);
         return res.status(status).json(body);
       }
       if (routes.has(route)) {
@@ -56,8 +56,9 @@ function createServer({ demo = false } = {}) {
         return await routes.get(route)(req, res);
       }
       const image = route.match(/^\/images\/[a-z0-9_.-]+\.(png|jpe?g|webp)$/i);
-      if (route !== "/" && route !== "/index.html" && !image) return res.status(404).end();
-      const data = await fs.readFile(path.join(__dirname, "public", image ? route : "index.html"));
+      const page = route === "/" ? "/index.html" : /^\/[a-z0-9_-]+\.html$/i.test(route) && route;
+      if (!page && !image) return res.status(404).end();
+      const data = await fs.readFile(path.join(__dirname, "public", image ? route : page));
       res.setHeader(
         "Content-Type",
         image ? types[image[1].toLowerCase()] : "text/html; charset=utf-8",
