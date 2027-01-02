@@ -442,6 +442,29 @@ async function loadProducts() {
 }
 
 /**
+ * Restores the saved basket when logged in and the local one is empty.
+ * @returns {Promise<void>}
+ */
+async function restoreBasket() {
+  if (!state.token || Object.keys(state.cart).length) return;
+  try {
+    const items = await basket.loadBasket(state.token);
+    if (Object.keys(state.cart).length) return; // user added items meanwhile
+    state.cart = items;
+    saveState();
+    render();
+  } catch (err) {
+    if (err.status === 401) {
+      state.token = null; // expired: show Login again
+      state.user = null;
+      saveState();
+      render();
+    }
+    console.error('[PurePick] Failed to load basket:', err);
+  }
+}
+
+/**
  * Bootstraps the application: loads local state, captures OAuth hash if present,
  * binds the hashchange listener, performs initial render, and fetches live products.
  *
@@ -455,6 +478,7 @@ function init() {
   window.addEventListener('hashchange', () => {
     if (handleOAuthCallbackHash()) {
       render();
+      restoreBasket(); // logged in without a full page reload
       return;
     }
     syncRouteFromHash();
@@ -463,6 +487,7 @@ function init() {
 
   render();
   loadProducts();
+  restoreBasket(); // logged in on page load
 }
 
 init();
