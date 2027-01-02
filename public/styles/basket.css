@@ -1,0 +1,28 @@
+/* styles/basket.css */
+.basket-view { padding: 8px 0 96px; }
+.basket-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 18px;
+}
+.basket-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+.qty-ctrl { display: inline-flex; align-items: center; gap: 10px; }
+.qty-ctrl button {
+  width: 28px; height: 28px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--ink);
+  font-weight: 800;
+  cursor: pointer;
+}
+.basket-total { display: flex; justify-content: space-between; font-size: 1rem; font-weight: 800; margin: 16px 0; }
+.basket-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.confirm-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }

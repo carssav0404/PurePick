@@ -2,6 +2,7 @@
 function request(url, body) {
   const headers = { "Content-Type": "application/json" };
   if (S.token) headers.Authorization = "Bearer " + S.token;
+  
   const options = { method: body ? "POST" : "GET", headers };
   if (body) options.body = JSON.stringify(body);
   return fetch(url, options).then((res) =>

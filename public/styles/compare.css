@@ -1,0 +1,107 @@
+/* Compare tab and its product picker. Rules are scoped so other tabs are unaffected. */
+.compare-view, .cmp-picker {
+  --cmp-card: #ffffff;
+  --cmp-line: #e6ddea;
+  --cmp-text: #2b2433;
+  --cmp-muted: #6f667a;
+  --cmp-heading: #1b4969;
+  color: var(--cmp-text);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) :is(.compare-view, .cmp-picker) {
+    --cmp-card: #2a2433; --cmp-line: #3a3344; --cmp-text: #f4eef8; --cmp-muted: #a79fb3; --cmp-heading: #b9d3f5;
+  }
+}
+:root[data-theme="dark"] :is(.compare-view, .cmp-picker) {
+  --cmp-card: #2a2433; --cmp-line: #3a3344; --cmp-text: #f4eef8; --cmp-muted: #a79fb3; --cmp-heading: #b9d3f5;
+}
+
+.compare-view .finder-title { margin: 12px 0 4px; font-size: 19px; color: var(--cmp-heading); }
+.compare-view .product-meta, .cmp-picker .product-meta { margin: 0 0 4px; font-size: 12px; color: var(--cmp-muted); }
+
+.compare-view .compare-slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 12px 0; }
+.compare-view .cmp-slot {
+  display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0;
+  padding: 10px; font-size: 12px; text-align: center; overflow-wrap: anywhere;
+  background: var(--cmp-card); border: 1px dashed var(--cmp-line); border-radius: 16px;
+}
+.compare-view .cmp-slot-add { justify-content: center; min-height: 145px; }
+.compare-view .cmp-slot-thumb {
+  display: flex; align-items: center; justify-content: center; align-self: stretch;
+  height: 54px; margin-bottom: 6px; font-size: 30px; color: #2b2433; border-radius: 12px;
+}
+.compare-view .cmp-thumb-0 { background: #ffeedd; }
+.compare-view .cmp-thumb-1 { background: #e2effb; }
+.compare-view .cmp-thumb-2 { background: #e4f3de; }
+.compare-view .cmp-slot-actions { display: flex; gap: 6px; margin-top: 6px; }
+
+:is(.compare-view, .cmp-picker) button { font: inherit; cursor: pointer; }
+:is(.compare-view, .cmp-picker) button:focus-visible { outline: 2px solid var(--cmp-heading); outline-offset: 2px; }
+.compare-view button:disabled { opacity: 0.45; cursor: not-allowed; }
+:is(.compare-view, .cmp-picker) .pill {
+  width: auto; padding: 5px 13px; font-size: 12px; color: var(--cmp-text);
+  background: transparent; border: 1px solid var(--cmp-line); border-radius: 99px;
+}
+.compare-view .card-btn {
+  width: auto; padding: 9px 16px; font-size: 13px; font-weight: 600; color: #2b2433;
+  border: 0; border-radius: 12px;
+}
+.compare-view td .card-btn, .compare-view .cmp-wide { width: 100%; }
+.compare-view .c-orange { background: #ffb07a; }
+.compare-view .c-green { background: #a9ddb8; }
+.compare-view .c-pink { background: #f9bfd6; }
+.compare-view .c-lavender { background: #c5b5f2; }
+.compare-view .c-blue { background: #9fcbf5; }
+
+.compare-view .cmp-table-wrap { overflow-x: auto; background: var(--cmp-card); border-radius: 14px; }
+.compare-view .cmp-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.compare-view .cmp-table :is(th, td) {
+  padding: 10px 8px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--cmp-line);
+}
+.compare-view .cmp-table th { width: 110px; font-weight: 600; color: var(--cmp-muted); }
+.compare-view .cmp-table tr:last-child td { border-bottom: 0; }
+.compare-view .cmp-table td.best { background: #dff0d3; color: #2b2433; font-weight: 700; }
+
+.compare-view :is(.cmp-summary, .picks-state) {
+  margin: 12px 0 10px; padding: 14px 16px; font-size: 13px;
+  background: var(--cmp-card); border: 1px solid var(--cmp-line); border-radius: 14px;
+}
+.compare-view .picks-state { color: var(--cmp-muted); }
+
+.cmp-picker {
+  position: fixed; inset: 0; z-index: 20; display: flex; align-items: flex-end; justify-content: center;
+  background: rgba(0, 0, 0, 0.5);
+}
+.cmp-picker .pp-modal {
+  width: 100%; max-width: 520px; max-height: 75vh; overflow: auto; padding: 16px;
+  background: var(--cmp-card); border-radius: 22px 22px 0 0;
+}
+.cmp-picker .cmp-picker-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.cmp-picker .picker-item {
+  display: flex; justify-content: space-between; gap: 10px; width: 100%; padding: 11px 2px;
+  font-size: 13px; text-align: left; color: var(--cmp-text);
+  background: none; border: 0; border-bottom: 1px solid var(--cmp-line);
+}
+
+@media (max-width: 560px) {
+  .compare-view .compare-slots { gap: 6px; }
+  .compare-view .cmp-slot { padding: 6px; }
+  .compare-view .card-btn { padding: 8px 6px; }
+  .compare-view .cmp-table th { width: 76px; }
+}
+#sheet:has(.cmp-picker) {
+  position: relative;
+  z-index: 1000;
+}
+
+.pp-overlay.cmp-picker {
+  z-index: 1000;
+}
+/* Equal-width product columns, whatever the text length. */
+.compare-view .cmp-table {
+  table-layout: fixed;
+}
+
+.compare-view .cmp-table :is(th, td) {
+  overflow-wrap: anywhere;
+}
