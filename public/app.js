@@ -5,6 +5,7 @@ import * as compare from './views/compare.js';
 import * as basket from './views/basket.js';
 import * as account from './views/account.js';
 import * as recommendationView from './views/recommendation.js';
+import * as admin from './views/admin.js';
 
 /**
  * @typedef {Object} Product
@@ -34,6 +35,7 @@ import * as recommendationView from './views/recommendation.js';
  * @property {string} q Active search query passed between views.
  * @property {string} cat Active category filter passed between views.
  * @property {string|null} user Display name of the signed-in user.
+ * @property {'user'|'admin'|'manager'|null} role Server-verified role for UI gating.
  * @property {string|null} token OAuth access token.
  * @property {boolean} hideOut Hide out-of-stock products setting.
  * @property {boolean} ecoOnly Hide Eco C products setting.
@@ -43,14 +45,18 @@ const STORAGE_KEY = 'pp_state';
 const AUTH_TOKEN_KEY = 'pp_access_token';
 const AUTH_NAME_KEY = 'pp_user_name';
 
+const STAFF_ROLES = new Set(['admin', 'manager']);
+const PROTECTED_ROUTES = new Set(['admin']);
+
 /** @type {Object<string, { render: Function }>} Map of route names to view modules. */
 const ROUTES = {
-  home: home,
-  finder: finder,
+  home,
+  finder,
   recommendation: recommendationView,
-  compare: compare,
-  basket: basket,
-  account: account,
+  compare,
+  basket,
+  account,
+  admin,
 };
 
 /** @type {AppState} Global client-side application state. */
@@ -64,15 +70,40 @@ const state = {
   q: '',
   cat: 'All',
   user: null,
+  role: null,
   token: null,
   hideOut: false,
   ecoOnly: false,
 };
 
 /**
+ * Checks whether the current session role may access a route on the client.
+ * UX guard only; `/api/admin/*` routes still enforce `requireRole` server-side.
+ * @param {string} routeName
+ * @returns {boolean}
+ */
+function canAccessRoute(routeName) {
+  if (!PROTECTED_ROUTES.has(routeName)) return true;
+  return STAFF_ROLES.has(state.role);
+}
+
+/**
+ * Resolves a requested route name to an allowed route, redirecting unauthorized
+ * `#admin` visits back to `home` (or `account` when logged out).
+ * @param {string} routeName
+ * @returns {{ route: string, redirected: boolean }}
+ */
+function resolveRouteAccess(routeName) {
+  const target = ROUTES[routeName] ? routeName : 'home';
+  if (canAccessRoute(target)) {
+    return { route: target, redirected: false };
+  }
+  return { route: state.token ? 'home' : 'account', redirected: true };
+}
+
+/**
  * Loads persisted basket, user settings, and auth tokens from `localStorage`.
  * Silently ignores corrupted JSON or unavailable storage.
- *
  * @returns {void}
  */
 function loadPersistedState() {
@@ -91,7 +122,6 @@ function loadPersistedState() {
 
 /**
  * Persists basket items and user preferences to `localStorage`.
- *
  * @returns {void}
  */
 function saveState() {
@@ -123,7 +153,6 @@ function saveState() {
 
 /**
  * Escapes HTML special characters to prevent XSS in shared header/nav templates.
- *
  * @param {*} str Value to escape.
  * @returns {string} Escaped safe HTML string.
  */
@@ -139,7 +168,6 @@ function escapeHtml(str) {
 
 /**
  * Looks up a product in the loaded catalog by its `_id`.
- *
  * @param {number|string} id Product identifier.
  * @returns {Product|undefined} Matching product or `undefined`.
  */
@@ -149,7 +177,6 @@ function getProductById(id) {
 
 /**
  * Displays a temporary toast message at the bottom of the screen.
- *
  * @param {string} message Text to display.
  * @param {number} [durationMs=1800] Duration in milliseconds before fading out.
  * @returns {void}
@@ -166,10 +193,50 @@ function toast(message, durationMs = 1800) {
 }
 
 /**
+ * Fetches the authenticated user's current role from `/api/me` for UI gating.
+ * Never grants staff UI if the request fails or returns a non-staff role.
+ * @returns {Promise<void>}
+ */
+async function syncUserRole() {
+  if (!state.token) {
+    state.role = null;
+    if (state.view === 'admin') {
+      navigate('account');
+      toast('Admin access required');
+      return;
+    }
+    renderHeader();
+    return;
+  }
+
+  try {
+    const res = await fetch('/api/me', {
+      cache: 'no-store',
+      credentials: 'same-origin',
+      headers: { Authorization: `Bearer ${state.token}` },
+    });
+    if (!res.ok) {
+      state.role = null;
+    } else {
+      const data = await res.json().catch(() => null);
+      state.role = data?.role === 'admin' || data?.role === 'manager' ? data.role : 'user';
+    }
+  } catch {
+    state.role = null;
+  }
+
+  if (state.view === 'admin' && !canAccessRoute('admin')) {
+    navigate('home');
+    toast('Admin access required');
+    return;
+  }
+
+  renderHeader();
+}
+
+/**
  * Intercepts the Google OAuth callback hash (`#access_token=...&user_name=...`),
  * stores the credentials, cleans the URL, and routes cleanly to `#account`.
- * Must run *before* initial route parsing.
- *
  * @returns {boolean} `true` if an OAuth token was captured from the URL hash.
  */
 function handleOAuthCallbackHash() {
@@ -186,7 +253,6 @@ function handleOAuthCallbackHash() {
   if (userName) state.user = userName;
   saveState();
 
-  // Remove the sensitive token from the address bar without triggering a reload
   history.replaceState(null, '', `${window.location.pathname}#account`);
   state.view = 'account';
   return true;
@@ -194,21 +260,24 @@ function handleOAuthCallbackHash() {
 
 /**
  * Clears the current user session, removes tokens from storage, and re-renders.
- *
  * @returns {void}
  */
 function logout() {
   state.token = null;
   state.user = null;
+  state.role = null;
   state.cart = {};
   saveState();
   toast('Signed out');
+  if (state.view === 'admin') {
+    navigate('home');
+    return;
+  }
   render();
 }
 
 /**
  * Adds a product to the grocery basket and persists the update.
- *
  * @param {number|string} productId Product `_id` to increment.
  * @returns {void}
  */
@@ -222,7 +291,6 @@ function addToBasket(productId) {
 
 /**
  * Decrements a product quantity in the basket, deleting it if it drops below 1.
- *
  * @param {number|string} productId Product `_id` to decrement.
  * @returns {void}
  */
@@ -237,16 +305,15 @@ function decrementBasket(productId) {
 
 /**
  * Navigates to a route, updates the URL hash, renders the view, and scrolls to top.
- *
- * @param {string} hash Target route name (optionally with query string, e.g., `"finder?q=milk"`).
+ * @param {string} hash Target route name (optionally with query string).
  * @returns {void}
  */
 function navigate(hash) {
   const cleanHash = String(hash || 'home').replace(/^#/, '');
   const [routeName, queryString] = cleanHash.split('?');
-  const target = ROUTES[routeName] ? routeName : 'home';
+  const { route: target, redirected } = resolveRouteAccess(routeName);
 
-  if (queryString) {
+  if (queryString && !redirected) {
     const params = new URLSearchParams(queryString);
     if (params.has('q')) state.q = params.get('q') || '';
     if (params.has('cat')) state.cat = params.get('cat') || 'All';
@@ -254,22 +321,30 @@ function navigate(hash) {
   }
 
   state.view = target;
-  if (window.location.hash !== `#${cleanHash}`) {
-    window.location.hash = cleanHash;
+  const nextHash = redirected ? target : cleanHash;
+  if (window.location.hash !== `#${nextHash}`) {
+    window.location.hash = nextHash;
   }
+  if (redirected) toast('Admin access required');
   render();
   window.scrollTo(0, 0);
 }
 
 /**
  * Parses the current `window.location.hash` and synchronizes `state.view` and query params.
- *
  * @returns {void}
  */
 function syncRouteFromHash() {
   const raw = window.location.hash.slice(1) || 'home';
   const [routeName, queryString] = raw.split('?');
-  state.view = ROUTES[routeName] ? routeName : 'home';
+  const { route: target, redirected } = resolveRouteAccess(routeName);
+  state.view = target;
+
+  if (redirected) {
+    history.replaceState(null, '', `${window.location.pathname}#${target}`);
+    toast('Admin access required');
+    return;
+  }
 
   if (queryString) {
     const params = new URLSearchParams(queryString);
@@ -280,8 +355,7 @@ function syncRouteFromHash() {
 }
 
 /**
- * Renders the top-right header action button (`Login` vs signed-in `Profile`).
- *
+ * Renders the top-right header controls, showing the Admin button only for staff roles.
  * @returns {void}
  */
 function renderHeader() {
@@ -290,6 +364,7 @@ function renderHeader() {
 
   const label = state.user ? escapeHtml(state.user) : 'Login';
   const isLight = document.documentElement.dataset.theme === 'light';
+  const isStaff = STAFF_ROLES.has(state.role);
 
   headerRight.innerHTML = `
     <button type="button" class="theme-btn" id="theme-toggle" aria-label="Toggle theme">
@@ -298,6 +373,11 @@ function renderHeader() {
     <button type="button" class="header-login-btn" id="header-account-btn" aria-label="${label}">
       ${label}
     </button>
+    ${
+      isStaff
+        ? `<button type="button" class="header-admin-btn ${state.view === 'admin' ? 'on' : ''}" id="header-admin-btn">Admin</button>`
+        : ''
+    }
   `;
 
   headerRight.querySelector('#theme-toggle')?.addEventListener('click', () => {
@@ -310,11 +390,14 @@ function renderHeader() {
   headerRight.querySelector('#header-account-btn')?.addEventListener('click', () => {
     navigate('account');
   });
+
+  headerRight.querySelector('#header-admin-btn')?.addEventListener('click', () => {
+    navigate('admin');
+  });
 }
 
 /**
  * Renders the single shared bottom navigation bar with active state and basket badge count.
- *
  * @returns {void}
  */
 function renderNav() {
@@ -351,7 +434,6 @@ function renderNav() {
 
 /**
  * Builds the context object passed to every view module's `render(container, ctx)`.
- *
  * @returns {Object} Shared view context with state snapshots and action callbacks.
  */
 function buildViewContext() {
@@ -363,6 +445,7 @@ function buildViewContext() {
     initialQuery: state.q,
     initialCategory: state.cat,
     user: state.token ? { name: state.user || 'Account', token: state.token } : null,
+    role: state.role,
     settings: {
       hideOut: state.hideOut,
       ecoOnly: state.ecoOnly,
@@ -373,6 +456,7 @@ function buildViewContext() {
     decrementBasket,
     toast,
     logout,
+    onProductsChanged: loadProducts,
     onSearch: (q) => {
       state.q = q;
       navigate(q ? `finder?q=${encodeURIComponent(q)}` : 'finder');
@@ -406,7 +490,6 @@ function buildViewContext() {
 
 /**
  * Renders the shared header, bottom navigation bar, and the active view module into `#app`.
- *
  * @returns {void}
  */
 function render() {
@@ -416,7 +499,10 @@ function render() {
   const appEl = document.getElementById('app');
   if (!appEl) return;
 
-  const viewModule = ROUTES[state.view] || ROUTES.home;
+  const { route: activeRoute } = resolveRouteAccess(state.view);
+  state.view = activeRoute;
+
+  const viewModule = ROUTES[activeRoute] || ROUTES.home;
   if (typeof viewModule.render === 'function') {
     viewModule.render(appEl, buildViewContext());
   }
@@ -424,7 +510,6 @@ function render() {
 
 /**
  * Fetches live normalized products from `GET /api/products` and re-renders the current view.
- *
  * @returns {Promise<void>}
  */
 async function loadProducts() {
@@ -449,14 +534,15 @@ async function restoreBasket() {
   if (!state.token || Object.keys(state.cart).length) return;
   try {
     const items = await basket.loadBasket(state.token);
-    if (Object.keys(state.cart).length) return; // user added items meanwhile
+    if (Object.keys(state.cart).length) return;
     state.cart = items;
     saveState();
     render();
   } catch (err) {
     if (err.status === 401) {
-      state.token = null; // expired: show Login again
+      state.token = null;
       state.user = null;
+      state.role = null;
       saveState();
       render();
     }
@@ -466,8 +552,7 @@ async function restoreBasket() {
 
 /**
  * Bootstraps the application: loads local state, captures OAuth hash if present,
- * binds the hashchange listener, performs initial render, and fetches live products.
- *
+ * syncs role/products/basket, and binds route listeners.
  * @returns {void}
  */
 function init() {
@@ -478,7 +563,8 @@ function init() {
   window.addEventListener('hashchange', () => {
     if (handleOAuthCallbackHash()) {
       render();
-      restoreBasket(); // logged in without a full page reload
+      syncUserRole();
+      restoreBasket();
       return;
     }
     syncRouteFromHash();
@@ -486,8 +572,9 @@ function init() {
   });
 
   render();
+  syncUserRole();
   loadProducts();
-  restoreBasket(); // logged in on page load
+  restoreBasket();
 }
 
 init();

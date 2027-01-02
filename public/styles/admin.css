@@ -1,0 +1,243 @@
+/* Admin dashboard and header button styles */
+.header-admin-btn,
+.admin-btn,
+.adm-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  border-radius: 999px;
+  padding: 0 14px;
+  height: 36px;
+  transition: opacity 0.15s ease, border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+/* Header Admin pill — matches Light/Dark and Profile pills */
+.header-admin-btn,
+.admin-btn {
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.16));
+  background: var(--surface, rgba(255, 255, 255, 0.06));
+  color: var(--ink, #f4eef8);
+}
+
+.header-admin-btn:hover,
+.admin-btn:hover {
+  border-color: var(--accent, #4f7cff);
+  background: color-mix(in srgb, var(--accent, #4f7cff) 16%, var(--surface, transparent));
+}
+
+.header-admin-btn.on,
+.admin-btn.on {
+  background: color-mix(in srgb, var(--accent, #4f7cff) 24%, var(--surface, transparent));
+  border-color: var(--accent, #4f7cff);
+  color: var(--ink, #f4eef8);
+}
+
+:root[data-theme="light"] .header-admin-btn,
+:root[data-theme="light"] .admin-btn {
+  background: var(--surface, #f2f4f8);
+  color: var(--ink, #1b1d24);
+  border-color: var(--border, rgba(27, 29, 36, 0.16));
+}
+
+:root[data-theme="light"] .header-admin-btn.on,
+:root[data-theme="light"] .admin-btn.on {
+  background: color-mix(in srgb, var(--accent, #4f7cff) 16%, #ffffff);
+  border-color: var(--accent, #4f7cff);
+}
+
+.admin,
+.adm-dialog {
+  --adm-line: var(--border, rgba(128, 128, 128, 0.3));
+  --adm-surface: var(--surface, rgba(255, 255, 255, 0.04));
+}
+
+.admin {
+  padding-bottom: 96px;
+}
+
+.admin .adm-card {
+  background: var(--adm-surface);
+  border: 1px solid var(--adm-line);
+  border-radius: 16px;
+  padding: 16px;
+  margin: 12px 0;
+}
+
+.admin .adm-card:first-of-type {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+.admin .adm-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.admin input,
+.adm-dialog :is(input, select) {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 1px solid var(--adm-line);
+  border-radius: 10px;
+  padding: 8px 10px;
+  min-width: 0;
+}
+
+.adm-dialog option {
+  color: #000;
+}
+
+.admin .adm-row input {
+  flex: 1;
+}
+
+.adm-btn {
+  padding: 8px 14px;
+  height: auto;
+  background: transparent;
+  color: inherit;
+  border: 1px solid var(--adm-line);
+}
+
+.adm-btn.primary {
+  background: var(--accent, #4f7cff);
+  color: #fff;
+  border-color: transparent;
+}
+
+.adm-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Staff list & capsule role pills */
+.adm-staff-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.adm-role {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: capitalize;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+
+.adm-role--admin {
+  background: rgba(34, 197, 94, 0.16);
+  border-color: rgba(34, 197, 94, 0.42);
+  color: #86efac;
+}
+
+.adm-role--manager {
+  background: rgba(167, 139, 250, 0.16);
+  border-color: rgba(196, 181, 253, 0.42);
+  color: #ddd6fe;
+}
+
+:root[data-theme="light"] .adm-role--admin {
+  background: rgba(21, 128, 61, 0.12);
+  border-color: rgba(21, 128, 61, 0.32);
+  color: #166534;
+}
+
+:root[data-theme="light"] .adm-role--manager {
+  background: rgba(91, 33, 182, 0.1);
+  border-color: rgba(91, 33, 182, 0.28);
+  color: #4c1d95;
+}
+
+.admin ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.admin li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  overflow-wrap: anywhere;
+}
+
+.admin .adm-scroll {
+  overflow-x: auto;
+  padding: 0;
+}
+
+.admin table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.admin :is(th, td) {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--adm-line);
+}
+
+.admin th {
+  text-transform: capitalize;
+}
+
+.adm-dialog {
+  width: min(640px, 92vw);
+  max-height: 85vh;
+  border: 1px solid var(--adm-line);
+  border-radius: 18px;
+  background: var(--surface, Canvas);
+  color: var(--ink, CanvasText);
+}
+
+.adm-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.6);
+}
+
+:root[data-theme="dark"] .adm-dialog,
+:root:not([data-theme="light"]) .adm-dialog {
+  background: #2a2433;
+  color: #f4eef8;
+}
+
+.adm-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px;
+}
+
+.adm-grid label {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+}
+
+.adm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
